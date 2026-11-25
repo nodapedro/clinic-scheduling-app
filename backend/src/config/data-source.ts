@@ -3,14 +3,17 @@ import "dotenv/config";
 
 import { DataSource } from "typeorm";
 
-import { UserAccount } from "../entities/user-account.entity.js";
+import { Appointment } from "../entities/appointment.entity.js";
+import { BlockedPeriod } from "../entities/blocked-period.entity.js";
+import { BusinessHour } from "../entities/business-hour.entity.js";
 import { Service } from "../entities/service.entity.js";
+import { UserAccount } from "../entities/user-account.entity.js";
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
 
   if (!value) {
-    throw new Error(`Missing environment variable: ${name}`);
+    throw new Error(`Missing required environment variable: ${name}`);
   }
 
   return value;
@@ -19,7 +22,7 @@ function requiredEnv(name: string): string {
 const dbPort = Number(process.env.DB_PORT ?? "5432");
 
 if (!Number.isInteger(dbPort) || dbPort <= 0) {
-  throw new Error("DB_PORT must be a valid positive integer");
+  throw new Error("DB_PORT must be a valid positive integer.");
 }
 
 export const AppDataSource = new DataSource({
@@ -30,9 +33,17 @@ export const AppDataSource = new DataSource({
   password: requiredEnv("DB_PASSWORD"),
   database: requiredEnv("DB_DATABASE"),
 
-  entities: [UserAccount, Service],
+  entities: [
+    UserAccount,
+    Service,
+    Appointment,
+    BusinessHour,
+    BlockedPeriod,
+  ],
+
   migrations: [],
 
   synchronize: false,
+
   logging: process.env.NODE_ENV === "development",
 });

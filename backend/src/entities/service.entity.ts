@@ -1,12 +1,15 @@
 import {
-  Entity,
-  PrimaryGeneratedColumn,
+  Check,
   Column,
   CreateDateColumn,
-  UpdateDateColumn,
-  Check,
+  Entity,
   Index,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from "typeorm";
+
+import { Appointment } from "./appointment.entity.js";
 
 @Entity({ name: "services" })
 @Index("IDX_services_is_active", ["isActive"])
@@ -53,6 +56,12 @@ export class Service {
     default: true,
   })
   isActive!: boolean;
+
+  @OneToMany(
+    () => Appointment,
+    (appointment) => appointment.service,
+  )
+  appointments!: Appointment[];
 
   @CreateDateColumn({
     name: "created_at",

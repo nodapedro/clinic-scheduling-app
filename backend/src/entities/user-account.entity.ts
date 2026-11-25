@@ -1,14 +1,16 @@
 import {
-  Entity,
-  PrimaryGeneratedColumn,
+  Check,
   Column,
   CreateDateColumn,
-  UpdateDateColumn,
+  Entity,
   Index,
-  Check,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from "typeorm";
 
 import { UserRole } from "../enums/user-role.enum.js";
+import { Appointment } from "./appointment.entity.js";
 
 @Entity({ name: "user_accounts" })
 @Index("UQ_user_accounts_email", ["email"], { unique: true })
@@ -60,6 +62,12 @@ export class UserAccount {
     default: true,
   })
   isActive!: boolean;
+
+  @OneToMany(
+    () => Appointment,
+    (appointment) => appointment.customer,
+  )
+  appointments!: Appointment[];
 
   @CreateDateColumn({
     name: "created_at",
