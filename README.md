@@ -1,37 +1,83 @@
 # Clinic Scheduling App
 
-A web-based appointment scheduling system for a podiatry clinic.
+Web-based appointment scheduling system for a podiatry clinic.
 
-## Project Scope
+## Project Overview
 
-- Public access to clinic services, descriptions, and prices.
-- Customer registration and authentication.
-- Appointment availability and booking.
-- Customer appointment management.
-- Administrative scheduling and service management.
+The system allows customers to create accounts, authenticate,
+check appointment availability, and schedule appointments.
+
+The clinic administrator manages appointments, services,
+and business availability through a protected dashboard.
 
 ## Tech Stack
 
-- Frontend: Angular + TypeScript + SCSS
-- Backend: Node.js + Express + TypeScript
-- Database: PostgreSQL
-- ORM: TypeORM
+### Frontend
+- Angular
+- TypeScript
+- SCSS
 
-## Project Structure
+### Backend
+- Node.js
+- Express
+- TypeScript
+
+### Database
+- PostgreSQL
+- TypeORM
+
+### Security
+- Server-side sessions
+- Argon2id password hashing
+- CSRF protection
+- Rate limiting
+- Helmet
+
+## Repository Structure
 
 - `frontend/` - Angular application
 - `backend/` - Express API
 - `docs/` - Technical documentation
 
-## Development Setup
+## Prerequisites
 
-Setup instructions will be added as the project foundation
-is completed.
+- Node.js 24+
+- npm
+- Git
+- PostgreSQL
 
-## Security
+## Running Locally
 
-- Customers must authenticate before accessing availability
-  or creating appointments.
-- Administrative operations require authorization.
-- Secrets and environment files must not be committed.
-- The application must not depend on external API requests.
+### Backend
+
+    cd backend
+    npm install
+    npm run dev
+
+API: http://localhost:3000
+
+### Frontend
+
+    cd frontend
+    npm install
+    npm start
+
+Frontend: http://localhost:4200
+
+## Access Policy
+
+- Visitors can view services, descriptions, and prices.
+- Customers must register and authenticate before accessing availability or booking.
+- Customers can only access their own appointments.
+- Administrators can manage appointments, services, and availability.
+
+## Project Constraints
+
+- No requests to third-party APIs.
+- Frontend communicates with the project's own backend.
+- Secrets and environment files must never be committed.
+- Keep the architecture modular without unnecessary complexity.
+
+## Development Status
+
+Project setup and application foundations are being established.
