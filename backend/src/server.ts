@@ -1,24 +1,118 @@
-import "dotenv/config";
-import express from "express";
-import helmet from "helmet";
+import { createServer, type Server } from "node:http";
 
-const app = express();
+import { createApp } from "./app.js";
+import { env } from "./config/env.js";
+import { AppDataSource } from "./config/data-source.js";
 
-app.disable("x-powered-by");
+let server: Server | undefined;
+let isShuttingDown = false;
 
-app.use(helmet());
-app.use(express.json({ limit: "20kb" }));
+async function closeHttpServer(): Promise<void> {
+  if (!server || !server.listening) {
+    return;
+  }
 
-app.get("/api/health", (_request, response) => {
-  response.status(200).json({
-    status: "ok",
-    service: "clinic-scheduling-api",
-    timestamp: new Date().toISOString(),
+  const httpServer = server;
+
+  await new Promise<void>((resolve, reject) => {
+    httpServer.close((error) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+
+      resolve();
+    });
   });
-});
+}
 
-const port = Number(process.env.PORT ?? 3000);
+async function shutdown(
+  reason: string,
+  exitCode = 0,
+): Promise<void> {
+  if (isShuttingDown) {
+    return;
+  }
 
-app.listen(port, () => {
-  console.info(`API listening at http://localhost:${port}`);
-});
+  isShuttingDown = true;
+
+  console.log(`Shutdown initiated: ${reason}`);
+
+  const timeout = setTimeout(() => {
+    console.error("Shutdown timed out.");
+
+    process.exit(1);
+  }, 10000);
+
+  try {
+    await closeHttpServer();
+
+    console.log("HTTP server closed.");
+
+    if (AppDataSource.isInitialized) {
+      await AppDataSource.destroy();
+
+      console.log("Database connection closed.");
+    }
+
+    console.log("Shutdown completed.");
+
+    process.exitCode = exitCode;
+  } catch (error) {
+    console.error("Shutdown failed:", error);
+
+    process.exitCode = 1;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function bootstrap(): Promise<void> {
+  try {
+    console.log("Starting application...");
+
+    await AppDataSource.initialize();
+
+    console.log("Database connection established.");
+
+    const app = createApp();
+
+    server = createServer(app);
+
+    await new Promise<void>((resolve, reject) => {
+      server!.once("error", reject);
+
+      server!.listen(env.port, () => {
+        server!.removeListener("error", reject);
+
+        resolve();
+      });
+    });
+
+    server.on("error", (error) => {
+      console.error("HTTP server error:", error);
+
+      void shutdown("HTTP server error", 1);
+    });
+
+    process.once("SIGINT", () => {
+      void shutdown("SIGINT");
+    });
+
+    process.once("SIGTERM", () => {
+      void shutdown("SIGTERM");
+    });
+
+    console.log(
+      `Server running on http://localhost:${env.port}`,
+    );
+
+    console.log(`Environment: ${env.nodeEnv}`);
+  } catch (error) {
+    console.error("Application startup failed:", error);
+
+    await shutdown("Startup failure", 1);
+  }
+}
+
+void bootstrap();
