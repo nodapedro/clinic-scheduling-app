@@ -4,11 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "db:check": "tsx src/scripts/check-db.ts"
+    "db:check": "tsx src/scripts/check-db.ts",
+    "migration:generate": "tsx ./node_modules/typeorm/cli.js migration:generate -d ./src/config/data-source.ts",
+    "migration:create": "tsx ./node_modules/typeorm/cli.js migration:create",
+    "migration:run": "tsx ./node_modules/typeorm/cli.js migration:run -d ./src/config/data-source.ts",
+    "migration:revert": "tsx ./node_modules/typeorm/cli.js migration:revert -d ./src/config/data-source.ts",
+    "migration:show": "tsx ./node_modules/typeorm/cli.js migration:show -d ./src/config/data-source.ts"
   },
   "keywords": [],
   "author": "",

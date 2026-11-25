@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import "dotenv/config";
 
+import { fileURLToPath } from "node:url";
 import { DataSource } from "typeorm";
 
 import { Appointment } from "../entities/appointment.entity.js";
@@ -21,9 +22,13 @@ function requiredEnv(name: string): string {
 
 const dbPort = Number(process.env.DB_PORT ?? "5432");
 
-if (!Number.isInteger(dbPort) || dbPort <= 0) {
-  throw new Error("DB_PORT must be a valid positive integer.");
+if (!Number.isInteger(dbPort) || dbPort <= 0 || dbPort > 65535) {
+  throw new Error("DB_PORT must be a valid port number.");
 }
+
+const migrationsPath = fileURLToPath(
+  new URL("../migrations/", import.meta.url),
+).replace(/\\/g, "/");
 
 export const AppDataSource = new DataSource({
   type: "postgres",
@@ -41,7 +46,10 @@ export const AppDataSource = new DataSource({
     BlockedPeriod,
   ],
 
-  migrations: [],
+  migrations: [`${migrationsPath}*.{ts,js}`],
+  migrationsTableName: "migrations",
+  migrationsRun: false,
+  migrationsTransactionMode: "all",
 
   synchronize: false,
 

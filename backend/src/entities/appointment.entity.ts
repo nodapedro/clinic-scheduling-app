@@ -9,6 +9,7 @@ import {
   RelationId,
   Index,
   Check,
+  Exclusion,
 } from "typeorm";
 
 import { UserAccount } from "./user-account.entity.js";
@@ -34,6 +35,12 @@ import { AppointmentStatus } from "../enums/appointment-status.enum.js";
 @Check(
   "CHK_appointments_status",
   `"status" IN ('PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED')`,
+)
+@Exclusion(
+  "EXCL_appointments_no_overlap",
+  `USING gist (
+    tstzrange("starts_at", "ends_at", '[)') WITH &&
+  ) WHERE ("status" IN ('PENDING', 'CONFIRMED'))`,
 )
 export class Appointment {
   @PrimaryGeneratedColumn("uuid")
