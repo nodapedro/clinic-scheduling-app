@@ -40,7 +40,7 @@ export const AppDataSource = new DataSource({
 
   synchronize: false,
 
-  logging: env.nodeEnv === "development",
+  logging: false,
 
   connectTimeoutMS: 5000,
 });

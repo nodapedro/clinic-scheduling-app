@@ -30,6 +30,10 @@ import {
   securityRouter,
 } from "./routes/security.routes.js";
 
+import {
+  authRouter,
+} from "./routes/auth.routes.js";
+
 export function createApp(): Express {
   const app = express();
 
@@ -52,7 +56,9 @@ export function createApp(): Express {
   app.get("/api/ready", async (_request, response) => {
     try {
       if (!AppDataSource.isInitialized) {
-        throw new Error("DataSource is not initialized.");
+        throw new Error(
+          "DataSource is not initialized.",
+        );
       }
 
       await AppDataSource.query("SELECT 1");
@@ -88,6 +94,8 @@ export function createApp(): Express {
   app.use("/api", csrfMiddleware);
 
   app.use("/api/security", securityRouter);
+
+  app.use("/api/auth", authRouter);
 
   app.use(notFoundMiddleware);
 

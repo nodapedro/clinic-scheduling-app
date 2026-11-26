@@ -10,6 +10,8 @@
     "db:check": "tsx src/scripts/check-db.ts",
     "validation:check": "tsx src/scripts/check-validation.ts",
     "security:check": "tsx src/scripts/check-security.ts",
+    "auth:foundation:check": "tsx src/scripts/check-auth-foundation.ts",
+    "auth:service:check": "tsx src/scripts/check-auth-service.ts",
     "migration:generate": "tsx ./node_modules/typeorm/cli.js migration:generate -d ./src/config/data-source.ts",
     "migration:create": "tsx ./node_modules/typeorm/cli.js migration:create",
     "migration:run": "tsx ./node_modules/typeorm/cli.js migration:run -d ./src/config/data-source.ts",
@@ -21,6 +23,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "argon2": "^0.45.2",
     "connect-pg-simple": "^10.0.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
