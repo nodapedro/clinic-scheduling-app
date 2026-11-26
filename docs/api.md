@@ -75,29 +75,30 @@ restricted command-line interface.
 
 ## Endpoints
 
-| Method | Path                           | Authentication | CSRF |
-| ------ | ------------------------------ | -------------- | ---- |
-| GET    | /api/health                    | No             | No   |
-| GET    | /api/ready                     | No             | No   |
-| GET    | /api/security/csrf-token       | No             | No   |
-| POST   | /api/auth/register             | No             | Yes  |
-| POST   | /api/auth/login                | No             | Yes  |
-| GET    | /api/auth/me                   | Yes            | No   |
-| POST   | /api/auth/logout               | Yes            | Yes  |
-| GET    | /api/services                  | No             | No   |
-| GET    | /api/services/:id              | No             | No   |
-| GET    | /api/admin/services            | ADMIN          | No   |
-| GET    | /api/admin/services/:id        | ADMIN          | No   |
-| POST   | /api/admin/services            | ADMIN          | Yes  |
-| PATCH  | /api/admin/services/:id        | ADMIN          | Yes  |
-| GET    | /api/admin/business-hours      | ADMIN          | No   |
-| GET    | /api/admin/business-hours/:id  | ADMIN          | No   |
-| POST   | /api/admin/business-hours      | ADMIN          | Yes  |
-| PATCH  | /api/admin/business-hours/:id  | ADMIN          | Yes  |
-| GET    | /api/admin/blocked-periods     | ADMIN          | No   |
-| GET    | /api/admin/blocked-periods/:id | ADMIN          | No   |
-| POST   | /api/admin/blocked-periods     | ADMIN          | Yes  |
-| PATCH  | /api/admin/blocked-periods/:id | ADMIN          | Yes  |
+| Method | Path                           | Authentication  | CSRF |
+| ------ | ------------------------------ | --------------- | ---- |
+| GET    | /api/health                    | No              | No   |
+| GET    | /api/ready                     | No              | No   |
+| GET    | /api/security/csrf-token       | No              | No   |
+| POST   | /api/auth/register             | No              | Yes  |
+| POST   | /api/auth/login                | No              | Yes  |
+| GET    | /api/auth/me                   | Yes             | No   |
+| POST   | /api/auth/logout               | Yes             | Yes  |
+| GET    | /api/services                  | No              | No   |
+| GET    | /api/services/:id              | No              | No   |
+| GET    | /api/admin/services            | ADMIN           | No   |
+| GET    | /api/admin/services/:id        | ADMIN           | No   |
+| POST   | /api/admin/services            | ADMIN           | Yes  |
+| PATCH  | /api/admin/services/:id        | ADMIN           | Yes  |
+| GET    | /api/admin/business-hours      | ADMIN           | No   |
+| GET    | /api/admin/business-hours/:id  | ADMIN           | No   |
+| POST   | /api/admin/business-hours      | ADMIN           | Yes  |
+| PATCH  | /api/admin/business-hours/:id  | ADMIN           | Yes  |
+| GET    | /api/admin/blocked-periods     | ADMIN           | No   |
+| GET    | /api/admin/blocked-periods/:id | ADMIN           | No   |
+| POST   | /api/admin/blocked-periods     | ADMIN           | Yes  |
+| PATCH  | /api/admin/blocked-periods/:id | ADMIN           | Yes  |
+| GET    | /api/availability              | CUSTOMER, ADMIN | No   |
 
 ## Health Check
 
@@ -1090,6 +1091,175 @@ the availability and appointment modules.
 | endsAt      | INVALID_DATETIME                |
 | endsAt      | INVALID_BLOCKED_PERIOD_INTERVAL |
 | body        | EMPTY_UPDATE                    |
+
+These codes are not exhaustive. Generic validation
+codes may also be returned.
+
+## Availability Calculation
+
+Availability represents the time slots in which a
+service can be scheduled according to the clinic's
+current operating schedule.
+
+### Get Availability
+
+GET /api/availability
+
+Requires an authenticated CUSTOMER or ADMIN account.
+
+### Query Parameters
+
+| Parameter | Type       | Required | Description               |
+| --------- | ---------- | -------- | ------------------------- |
+| serviceId | UUID       | Yes      | Active service identifier |
+| date      | YYYY-MM-DD | Yes      | Local calendar date       |
+
+Example:
+
+GET /api/availability?serviceId=00000000-0000-4000-8000-000000000001&date=2026-12-10
+
+### Scheduling Configuration
+
+| Parameter                 | Value                                           |
+| ------------------------- | ----------------------------------------------- |
+| Clinic timezone           | America/Sao_Paulo                               |
+| Slot interval             | 15 minutes                                      |
+| Booking horizon           | Today through 60 calendar days ahead, inclusive |
+| Additional minimum notice | None                                            |
+
+Available start times must be strictly in the future.
+
+Slot start times are aligned to 15-minute increments
+from local midnight.
+
+### Availability Rules
+
+Availability calculations consider:
+
+- The selected service's current duration.
+- Active business hours for the requested weekday.
+- Active blocked periods.
+- Appointments with PENDING or CONFIRMED status.
+
+Inactive business hours and blocked periods are ignored.
+
+Appointments with CANCELLED or COMPLETED status do not
+occupy availability.
+
+Appointments associated with other services also occupy
+the clinic's schedule.
+
+Consecutive operating periods are combined.
+
+Overlapping and consecutive unavailable periods are
+combined.
+
+The complete service duration must fit within the
+operating schedule without overlapping unavailable
+intervals.
+
+Intervals are start-inclusive and end-exclusive.
+
+### Response
+
+Success status: 200 OK.
+
+Example response:
+
+```json
+{
+  "serviceId": "00000000-0000-4000-8000-000000000001",
+  "date": "2026-12-10",
+  "timezone": "America/Sao_Paulo",
+  "durationMinutes": 60,
+  "slotIntervalMinutes": 15,
+  "slots": [
+    {
+      "startsAt": "2026-12-10T11:00:00.000Z",
+      "endsAt": "2026-12-10T12:00:00.000Z"
+    },
+    {
+      "startsAt": "2026-12-10T11:15:00.000Z",
+      "endsAt": "2026-12-10T12:15:00.000Z"
+    }
+  ]
+}
+```
+
+### Response Fields
+
+| Field               | Type               | Description                            |
+| ------------------- | ------------------ | -------------------------------------- |
+| serviceId           | UUID               | Selected service identifier            |
+| date                | YYYY-MM-DD         | Requested local calendar date          |
+| timezone            | string             | Clinic timezone                        |
+| durationMinutes     | integer            | Service duration in minutes            |
+| slotIntervalMinutes | integer            | Interval between candidate start times |
+| slots               | array              | Available appointment intervals        |
+| slots[].startsAt    | ISO 8601 timestamp | Inclusive start in UTC                 |
+| slots[].endsAt      | ISO 8601 timestamp | Exclusive end in UTC                   |
+
+Slots are ordered chronologically.
+
+All timestamps are returned in UTC.
+
+The frontend should display timestamps using the
+clinic's timezone.
+
+The response includes a Cache-Control: no-store header.
+
+### Empty Availability
+
+Closed days and days without suitable time slots
+return HTTP 200 with an empty slots array.
+
+```json
+{
+  "serviceId": "00000000-0000-4000-8000-000000000001",
+  "date": "2026-12-10",
+  "timezone": "America/Sao_Paulo",
+  "durationMinutes": 60,
+  "slotIntervalMinutes": 15,
+  "slots": []
+}
+```
+
+### Privacy
+
+Availability responses do not expose customer
+information, existing appointment details,
+or blocked period descriptions.
+
+### Reservation Guarantees
+
+Availability queries do not create or reserve
+appointments.
+
+Returned availability may change after the
+response is generated.
+
+Appointment creation must independently validate
+the requested interval before persistence.
+
+Concurrent appointment conflicts must be prevented
+by database constraints.
+
+### Availability Errors
+
+| HTTP Status | Error Code        |
+| ----------- | ----------------- |
+| 400         | VALIDATION_ERROR  |
+| 401         | UNAUTHORIZED      |
+| 403         | FORBIDDEN         |
+| 404         | SERVICE_NOT_FOUND |
+
+#### Field-Level Validation Codes
+
+| Field     | Error Code                  |
+| --------- | --------------------------- |
+| serviceId | INVALID_UUID                |
+| date      | INVALID_DATE                |
+| date      | DATE_OUTSIDE_BOOKING_WINDOW |
 
 These codes are not exhaustive. Generic validation
 codes may also be returned.

@@ -28,6 +28,8 @@ import { businessHoursRouter } from "./routes/business-hours.routes.js";
 
 import { blockedPeriodRouter } from "./routes/blocked-period.routes.js";
 
+import { availabilityRouter } from "./routes/availability.routes.js";
+
 export function createApp(): Express {
   const app = express();
 
@@ -98,6 +100,8 @@ export function createApp(): Express {
   app.use("/api/admin/business-hours", businessHoursRouter);
 
   app.use("/api/admin/blocked-periods", blockedPeriodRouter);
+
+  app.use("/api/availability", availabilityRouter);
 
   app.use(notFoundMiddleware);
 
