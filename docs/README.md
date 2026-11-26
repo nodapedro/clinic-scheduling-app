@@ -28,3 +28,9 @@ with separate Angular frontend and Express backend.
 - PostgreSQL is the primary data store.
 - Authentication uses server-side sessions.
 - Third-party API requests are not allowed.
+
+## API Reference
+
+See the [API Documentation](./api.md) for information
+about endpoints, authentication, authorization,
+request validation, and error responses.
