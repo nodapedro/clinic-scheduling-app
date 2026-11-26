@@ -13,6 +13,8 @@
     "auth:foundation:check": "tsx src/scripts/check-auth-foundation.ts",
     "auth:service:check": "tsx src/scripts/check-auth-service.ts",
     "auth:integration:check": "tsx src/scripts/check-auth-integration.ts",
+    "admin:create": "tsx src/scripts/create-admin.ts",
+    "admin:check": "tsx src/scripts/check-admin.ts",
     "migration:generate": "tsx ./node_modules/typeorm/cli.js migration:generate -d ./src/config/data-source.ts",
     "migration:create": "tsx ./node_modules/typeorm/cli.js migration:create",
     "migration:run": "tsx ./node_modules/typeorm/cli.js migration:run -d ./src/config/data-source.ts",
