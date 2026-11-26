@@ -3,6 +3,14 @@ import helmet from "helmet";
 
 import { AppDataSource } from "./config/data-source.js";
 
+import {
+  notFoundMiddleware,
+} from "./middlewares/not-found.middleware.js";
+
+import {
+  errorHandlerMiddleware,
+} from "./middlewares/error-handler.middleware.js";
+
 export function createApp(): Express {
   const app = express();
 
@@ -41,6 +49,10 @@ export function createApp(): Express {
       });
     }
   });
+
+  app.use(notFoundMiddleware);
+
+  app.use(errorHandlerMiddleware);
 
   return app;
 }
