@@ -1,0 +1,456 @@
+# Clinic Scheduling App — Frontend Design System & Implementation Guidelines
+
+> Status: approved frontend direction, before M5.1 implementation. This document distinguishes observed Figma properties from agreed normalization and proposed implementation details. It is a portable project reference, not evidence that frontend features have already been implemented.
+
+## 1. Purpose and source of truth
+
+The application is a web scheduling system for a single-practitioner podiatry clinic. The frontend must support public visitors, authenticated customers and administrators. The original prototype was designed mobile-first by the project author. Not all screens were prototyped; missing screens must be derived from the same design language and existing backend contracts.
+
+- Figma file: [Projeto de Extensão](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/Projeto-de-Extens%C3%A3o?node-id=0-1)
+- File key: `TfBGvtRX8HEDpZe8M2rRSa`
+- Page: `0:1` (Page 1)
+- Source inspection: Figma integration, November 2026. Individual frame metadata and design context were retrieved successfully; the page-level design-context request did not succeed, but page metadata did.
+- The Figma file has not been modified.
+- The approved approach is to preserve the prototype's identity and interaction intent, not reproduce every inconsistent measurement pixel for pixel.
+- When the design changes, update this document and the implementation tokens together. Do not silently treat an approximation as an original Figma value.
+
+## 2. Visual identity
+
+- Warm, soft pink and coral palette, neutral dark text.
+- Solid surfaces, rounded rectangular panels, modular card-based layouts.
+- Minimalist visual treatment: no decorative gradients, excessive shadows, unnecessary icons or visual clutter.
+- Inter typography, with expressive weight/italic combinations primarily in institutional content.
+- Clear hierarchy, readable forms, consistent spacing, restrained component variants.
+- One responsive application; no separate mobile and desktop component trees solely for different screen sizes.
+
+## 3. Original Figma color palette
+
+The `Colorset` frame (`55:1182`) contains twelve individual 50 × 50 px swatches, each with a 15 px radius. The names below are descriptive labels assigned for implementation, not original named Figma variables.
+
+| Color | Hex | Figma node | Observed or intended role |
+|---|---|---|---|
+| Black | `#000000` | `55:1166` | Primary text |
+| Charcoal | `#323232` | `55:1167` | Dark neutral / secondary text |
+| Background | `#F9F1F0` | `55:1168` | Page, input and inner card backgrounds |
+| Neutral gray | `#ACACAC` | `55:1169` | Muted and unavailable elements |
+| Pink surface | `#FADCD9` | `55:1170` | Panels, cards, headers |
+| Primary coral | `#F8AFA6` | `55:1171` | Primary actions and CTA cards |
+| Accent coral | `#FF7666` | `55:1172` | Calendar labels and accents |
+| Selection pink | `#EAA8A8` | `55:1173` | Time-slot border and selected state |
+| Muted pink | `#DAADA8` | `55:1174` | Reserve palette color |
+| Light coral | `#FFA79C` | `55:1175` | Reserve palette color |
+| Error | `#FF0000` | `55:1176` | Error indicator |
+| Success | `#0AC067` | `55:1177` | Success indicator |
+
+Additional observed color: `#D9D9D9`, used for the professional photo placeholder, not part of the twelve-color swatch set.
+
+### 3.1 Approved semantic normalization
+
+Use CSS custom properties rather than repeating hex values in component SCSS. The following token names are the proposed canonical implementation names; the visual values are approved unless contrast or usability testing requires a documented adjustment.
+
+```scss
+:root {
+  --color-background: #f9f1f0;
+  --color-surface: #fadcd9;
+  --color-primary: #f8afa6;
+  --color-accent: #ff7666;
+  --color-text: #000000;
+  --color-text-secondary: #323232;
+  --color-muted: #acacac;
+  --color-selection: #eaa8a8;
+  --color-border: #eaa8a8;
+  --color-success: #0ac067;
+  --color-error: #ff0000;
+}
+```
+
+Keep `#FFA79C` and `#DAADA8` in the reference palette, but do not introduce component variants solely to use them. Bright success/error colors and muted gray are visual indicators, not automatically suitable text colors. Accent and pastel colors must not be relied upon for essential text, focus or control boundaries without checking contrast. Use dark semantic foregrounds when necessary.
+
+### 3.2 Proposed accessible status colors
+
+These combinations were approved as a normalization direction, not extracted from Figma. Validate contrast in the rendered application.
+
+| Backend status | UI label | Foreground | Background |
+|---|---|---|---|
+| `PENDING` | Pendente | `#946200` | `#FFF2D6` |
+| `CONFIRMED` | Confirmado | `#197647` | `#E1F4E9` |
+| `COMPLETED` | Concluído | `#1F5E91` | `#E3EFFA` |
+| `CANCELLED` | Cancelado | `#B42318` | `#FDE5E5` |
+
+Danger action foreground/border: `#B42318`. Example disabled button background: `#E5DFDE`; example disabled foreground: `#757575`. These are added implementation colors, not original palette swatches. Disabled controls must also be semantically disabled. Do not communicate appointment status by color alone; show a text label, optionally with an indicator or icon.
+
+## 4. Typography
+
+### 4.1 Observed Figma typography
+
+Font family: **Inter**. Observed styles include Extra Light Italic (200), Light (300), Light Italic (300), Regular (400), Italic (400), Medium (500), Medium Italic (500), Semi Bold (600), Semi Bold Italic (600), Bold (700), Extra Bold (800) and Extra Bold Italic (800). Figma design context often returned `normal` line height; exact numeric line heights were not established across the file.
+
+| Element | Observed size and style |
+|---|---|
+| Mobile hero | 36 px; Bold + Extra Light Italic |
+| Public mobile logo | 32 px Bold |
+| Mobile section titles (Sobre, Procedimentos) | 32 px Medium |
+| Mobile booking CTA | 24 px Medium |
+| Desktop booking CTA | 40 px Medium |
+| Mobile institutional body | 20 px Light |
+| Mobile procedure names and prices | 20 px Light Italic |
+| Mobile contact / CTA supporting copy | 14 px Extra Light Italic |
+| Desktop contact copy | 16 px Extra Light Italic |
+| Authenticated header logo placeholder | 20 px Light Italic |
+| Auth input label | 12 px Light Italic |
+| Auth input value | 16 px Regular Italic |
+| Auth button | 20 px Light Italic |
+| Appointment card title | 16 px Semi Bold |
+| Appointment card date/time | 14 px Regular Italic |
+| Appointment card price | 16 px Medium Italic |
+| Time-slot label | 16 px Regular Italic |
+| Selected time slot | 16 px Extra Bold Italic |
+| Time-slot section title | 16 px Medium Italic |
+| Calendar weekday | 14 px Semi Bold Italic |
+| Calendar day | 16 px Bold |
+| Snackbar message | 16 px Light Italic |
+
+### 4.2 Approved normalized typography
+
+| Role | Size | Weight | Proposed line height |
+|---|---:|---:|---:|
+| Display / institutional hero | 36 px (2.25rem) | 700 | 1.2 |
+| Heading 1 | 28 px (1.75rem) | 600 | 1.25 |
+| Heading 2 | 24 px (1.5rem) | 600 | 1.3 |
+| Heading 3 | 20 px (1.25rem) | 600 | 1.35 |
+| Body / controls | 16 px (1rem) | 400 | 1.5 |
+| Small / metadata | 14 px (0.875rem) | 400 | 1.5 |
+| Caption | 12 px (0.75rem) | 500 | 1.5 |
+
+The sizes and weights above were agreed in the normalization discussion; line heights are implementation defaults proposed here and must be checked visually. Use rem-based typography, a normal-weight functional interface, medium-weight labels and buttons, semibold headings and bold institutional highlights. Reserve italics principally for promotional content, especially the hero phrase. Do not use light italic text as the default for fields, buttons, dates or prices.
+
+Host Inter locally (normal and italic, with needed weight coverage). Obtain font files and their license from an authorized distribution during implementation. No external font CDN or runtime network dependency. Use an appropriate system sans-serif fallback. Font files have not yet been obtained or installed.
+
+## 5. Spacing, shape and sizing
+
+### 5.1 Normalized spacing scale
+
+Base unit: 4 px. Approved values: 4, 8, 12, 16, 24, 32, 40, 48, 64 px. Suggested token names use the number of base units (`--space-1`, `--space-2`, `--space-3`, `--space-4`, `--space-6`, `--space-8`, `--space-10`, `--space-12`, `--space-16`). Do not add arbitrary values to match accidental offsets in the prototype.
+
+| Context | Default |
+|---|---:|
+| Icon-to-text gap | 8 px |
+| Related form content | 8–12 px |
+| Between fields | 16 px |
+| Mobile outer padding | 16 px |
+| Between cards | 16 px |
+| Panel padding | 24 px |
+| Section separation | 32 px |
+| Desktop padding | 24–48 px |
+
+### 5.2 Radius
+
+| Token | Value | Usage |
+|---|---:|---|
+| `--radius-sm` | 10 px | Time slots and compact elements |
+| `--radius-md` | 15 px | Inputs and buttons |
+| `--radius-lg` | 20 px | Cards, panels and header surfaces |
+| `--radius-full` | 9999px (implementation convention) | Pills and circular indicators |
+
+The 10, 15 and 20 px values were observed in Figma and retained. Prefer no shadow by default. Outlined appointment cards originally use a 2 px primary coral border; time slots use a 1 px selection-pink border. Other borders should be chosen for functional distinction and accessibility rather than decoration.
+
+### 5.3 Original frame and component geometry
+
+| Item | Observed Figma dimensions |
+|---|---|
+| Mobile landing frame (`7:62`) | 402 × 2287 px |
+| Desktop landing frame (`1:2`) | 1440 × 1731 px |
+| Mobile outer margin / panel width | 16 px / 370 px |
+| Mobile public header | 370 × 90 px |
+| Mobile hero | 370 × 292 px |
+| Mobile top booking CTA | 370 × 93 px |
+| Mobile about panel | 370 × 544 px |
+| Mobile photo placeholder | 370 × 453 px |
+| Mobile procedure panel | 370 × 466 px |
+| Authenticated header | 370 × 60 px |
+| Authenticated header tiles | 60 × 60 px; logo tile 160 × 60 px; gap 10 px |
+| Auth input/button | 349 × 52 px |
+| Appointment card | 306 × 100 px; horizontal inner padding 20 px |
+| Calendar | 370 × 378 px; inner panel 338 × 296 px |
+| Selected calendar day | 45 × 45 px |
+| Time-slot section | 338 × 227 px |
+| Time-slot button | 80 × 40 px; three columns |
+| Success snackbar | 267 × 47 px |
+| Error snackbar | 345 × 47 px |
+| Desktop public header | 1392 × 90 px |
+| Desktop landing main/side panels | 883 px / 480 px wide |
+| Desktop landing panel gap | 24 px |
+
+These are reference dimensions, not fixed CSS requirements. The prototype has inconsistent offsets and fixed-height text containers; the implementation must use content-driven sizing and wrapping.
+
+### 5.4 Approved normalized control dimensions
+
+- Compact buttons: minimum height 44 px.
+- Standard buttons and inputs: minimum height 52 px.
+- Icon buttons: minimum interactive area 44 × 44 px.
+- Authenticated header: 60 px reference height; tiles may retain 60 px visual height where appropriate.
+- Public mobile header: 90 px reference height.
+- Icon sizes: 16, 24 and 32 px as default tiers; other sizes only when justified by the design.
+- Time-slot buttons: normalize the original 40 px height to a 44 px minimum interactive target where practical.
+- Cards and panels must grow with content; do not clip long service names, validation errors or translated text.
+
+## 6. Responsive behavior
+
+Use mobile-first CSS, with only two initial breakpoint thresholds (three layout categories).
+
+| Category | Width | Layout |
+|---|---|---|
+| Mobile | Below 768 px | Single column by default; 16 px outer padding |
+| Tablet | From 768 px | Introduce columns where content benefits |
+| Desktop | From 1024 px | Full navigation and multi-column layouts as appropriate |
+
+Reference mobile width: 402 px. Reference desktop width: 1440 px. Neither is a fixed viewport requirement. Use CSS Grid and Flexbox; use media queries for structural changes, not device-specific hacks. A desktop maximum content width around the 1440 px reference is a reasonable proposed starting point, to be finalized during layout implementation. Auth forms should remain comfortably constrained rather than stretching across the entire desktop.
+
+Verify narrow mobile widths (e.g. 320/360 px), reference 402 px, tablet 768 px, desktop 1024/1440 px. Avoid horizontal overflow, inaccessible controls, fixed-height clipping, and visual ordering that conflicts with keyboard or reading order.
+
+### Landing page layout
+
+Mobile reference sequence: public header, hero, booking CTA, about, professional photo, procedures, booking CTA, contact. Desktop reference: horizontal public header, large hero beside CTA/contact column, photo beside about panel, procedures beside lower CTA/contact column. Use responsive layout of the same content and components; do not create two separate pages. The logo, professional photo and contact details in the prototype include placeholders and must be replaced only with confirmed clinic assets/information.
+
+## 7. Iconography and assets
+
+The Figma `Icon set` (`55:1036`) includes vector instances with Material Design-like names. Exact icon library variant/version was not independently established. Prefer exporting the original SVG assets for visible icons, retaining their geometry and visual weight; avoid mixing unrelated icon styles.
+
+Observed names: `menu`, `reorder`, `arrow_back_ios`, `chevron_left`, `navigate_next`, `person`, `notifications`, `calendar_today`, `date_range`, `event`, `email`, `phone_android`, `medical_services`, `location_pin`, `edit`, `content_copy`, `delete_outline`, `access_alarm`, `access_time`, `watch_later`, `check_circle`, `cancel`, `circle`, `open_in_new`, and social/brand icons for Google, Instagram, Apple and contact channels.
+
+| Context | Original icon size |
+|---|---:|
+| Card metadata | 16 px |
+| Compact edit action | 18 px |
+| Snackbar feedback | 22 px |
+| Authenticated navigation | 24 px |
+| Profile/contact | 26 px |
+| Public mobile navigation / icon set | 32 px |
+| Desktop CTA | 40 px |
+| Empty state | 100 px |
+
+Normalize routine icon sizes to 16/24/32 px; preserve other sizes when materially important. Icon size and interactive hit area are separate. Decorative icons should be hidden from assistive technology; icon-only buttons require accessible names. Do not render social login, notifications or editing controls for unsupported functionality.
+
+Store assets locally under `frontend/public/assets/{fonts,icons,images}/` (subject to confirmation of Angular asset configuration). Figma asset URLs are temporary download sources, not runtime dependencies. At implementation time, retrieve assets from the relevant Figma frame, save locally, verify non-empty files and correct rendered geometry, and respect asset licensing. No assets or fonts were downloaded as part of this document.
+
+## 8. Component design
+
+Keep components small, accessible and composable. Use native HTML controls wherever practical. Shared primitives must not know about scheduling business rules. Feature components can compose primitives and own domain-specific behavior. Do not introduce a new component or variant for every Figma inconsistency.
+
+### 8.1 Shared primitives
+
+| Component / pattern | Responsibilities |
+|---|---|
+| Button | Primary, secondary, danger; default/compact sizes; disabled and loading states; native button semantics |
+| Icon button | Compact actions, accessible label, 44 px minimum target |
+| Form field | Label, control, helper text, validation message; native input/select/textarea integration |
+| Card | Surface, outlined and action visual treatments |
+| Status badge | Text and optional indicator; semantic color combinations |
+| Dialog | Confirmation of consequential actions; keyboard and focus management |
+| Tabs | View switching or filtering; correct keyboard semantics for actual tabs |
+| Toast / snackbar | Non-blocking success/error feedback, accessible announcement |
+| Empty state | Clear explanation and optional relevant action |
+| Loading indicator | Visible asynchronous feedback without unexpected layout shift |
+
+Prefer a directive or shared CSS for a simple native button or surface when a wrapper component would add unnecessary complexity. Do not implement unused primitives prematurely.
+
+### 8.2 Button details
+
+- Primary: coral `#F8AFA6`, dark text, 15 px radius, 52 px minimum height.
+- Secondary: background `#F9F1F0`, border `#EAA8A8`, dark text.
+- Danger: dark red `#B42318` foreground and border; explicit destructive action label.
+- Disabled example: `#E5DFDE` background and `#757575` foreground; native disabled behavior.
+- Functional labels use medium weight, normally upright, and wrap when needed.
+- Loading state prevents duplicate submissions and preserves the accessible action description.
+- Hover, active and focus-visible treatments must be specified in M5.2/M5.3; they were not fully defined in the prototype.
+
+### 8.3 Form field details
+
+- Visible label above field (normalization of the original small overlapping/floating labels).
+- 16 px input text, 14 px medium label as proposed practical default; 52 px minimum control height, 15 px radius, background `#F9F1F0`.
+- Helper and error messages below the field; use meaningful messages in PT-BR.
+- Use native labels and unique IDs; associate help/error messages with controls, and expose invalid state.
+- Reactive Forms, not bespoke form-state implementations. Avoid unnecessary custom ControlValueAccessor wrappers unless justified.
+- Password reveal can be implemented as an accessible local control; do not add password recovery without backend support.
+- Match backend validation rather than inventing frontend-only rules; server validation remains authoritative.
+
+### 8.4 Card details
+
+- Surface: `#FADCD9`, 20 px radius, 24 px default padding; page sections and panels.
+- Outlined: `#F9F1F0`, 2 px `#F8AFA6` reference border, 20 px radius; appointments/services.
+- Action: `#F8AFA6`, 20 px radius; CTA cards with clear action semantics.
+- Do not make every card clickable; use appropriate links or buttons when an action is intended.
+- Use fluid width and content-driven height.
+
+### 8.5 Domain components
+
+| Component | Feature ownership | Requirements |
+|---|---|---|
+| Calendar | Booking | Month navigation, date selection, disabled dates, localized weekdays, keyboard accessibility |
+| TimeSlotPicker | Booking | Available times from backend, responsive grid, clear selected state, empty/loading/error states |
+| AppointmentCard | Appointments | Service, date/time, price snapshot, status; actions allowed by role and lifecycle |
+| ServiceCard | Catalog | Service name, description, duration, price, booking entry point |
+| Administrative agenda | Admin | Day/date selection, status filters, customer/service details and valid administrative actions |
+
+Calendar and appointment components do not need to be fully implemented during M5. Build them when their feature milestones require them. The calendar must not infer actual bookability from the prototype's static date grid. Use API availability for slots; backend rules are authoritative.
+
+## 9. Screen inventory and functional alignment
+
+### 9.1 Existing prototype references
+
+- Public landing page, mobile and desktop.
+- Login and registration, including alternative mockups with social login.
+- Administrative appointment list with upcoming/completed/cancelled views.
+- Booking date/time selection, review, success state.
+- Customer appointments list, next appointment, historical tabs and empty state.
+- Customer appointment detail/edit concept.
+- Standalone palette, icon set, calendar, time-slot selector and snackbar references.
+
+### 9.2 Missing or incomplete screens
+
+Derive from existing primitives: service selection/catalog detail if necessary, customer cancellation confirmation, administrative appointment detail, service list/create/edit, business hours list/create/edit, blocked periods list/create/edit. Profile screen was prototyped only conceptually/partially and is not necessary as a full editable page for MVP; show available account identity where useful. Desktop customer and admin layouts must be adapted from mobile patterns rather than invented as unrelated design systems.
+
+### 9.3 Scope reconciliation
+
+| Prototype element | MVP decision |
+|---|---|
+| Google/Instagram/Apple login | Omit; email/password session auth only |
+| CPF and date of birth | Omit; not required by backend |
+| Password recovery | Defer |
+| Notification center | Defer; no nonfunctional bell control |
+| Edit/reschedule existing appointment | No atomic rescheduling endpoint; offer cancellation and separate new booking only, without guaranteeing the new slot |
+| Profile editing | Defer; no matching backend endpoint |
+| Contact information/address | Static, confirmed clinic data; prototype placeholders are not production data |
+| Service prices/durations in mockups | Render actual backend catalog values, not hardcoded examples |
+| Physical deletion | Not supported for appointments; use cancellation |
+
+The design must not promise unsupported capabilities. Registration uses name, email, phone and password; confirmation of password is a frontend-only field if included. Current backend registration requires a password of at least 15 characters (maximum 128). Verify actual schemas/API documentation before wiring forms.
+
+## 10. Angular architecture and conventions
+
+Agreed stack: Angular standalone components, TypeScript, SCSS and CSS custom properties, Angular Router, HttpClient, Angular Signals for session state, RxJS for asynchronous HTTP workflows, Reactive Forms. Use PT-BR UI and English technical naming, code, comments and technical documentation. Dates/time presented in `America/Sao_Paulo`; locale `pt-BR`; currency `BRL`. Do not introduce NgRx, Tailwind, Bootstrap or Angular Material without a concrete requirement.
+
+Planned feature-based structure (create folders only as needed):
+
+```text
+frontend/
+├── public/
+│   └── assets/
+│       ├── fonts/
+│       ├── icons/
+│       └── images/
+└── src/
+    ├── app/
+    │   ├── core/
+    │   │   ├── auth/
+    │   │   ├── config/
+    │   │   ├── guards/
+    │   │   └── http/
+    │   ├── shared/
+    │   │   ├── components/
+    │   │   ├── pipes/
+    │   │   └── utils/
+    │   ├── layouts/
+    │   │   ├── public-layout/
+    │   │   ├── customer-layout/
+    │   │   └── admin-layout/
+    │   ├── features/
+    │   │   ├── home/
+    │   │   ├── auth/
+    │   │   ├── catalog/
+    │   │   ├── booking/
+    │   │   ├── appointments/
+    │   │   └── admin/
+    │   ├── app.ts
+    │   ├── app.html
+    │   ├── app.scss
+    │   ├── app.config.ts
+    │   └── app.routes.ts
+    ├── styles/
+    │   ├── _tokens.scss
+    │   ├── _reset.scss
+    │   ├── _typography.scss
+    │   └── _utilities.scss
+    ├── styles.scss
+    ├── index.html
+    ├── main.ts
+    └── proxy.conf.json
+```
+
+Use kebab-case filenames, PascalCase classes/enums/types, camelCase identifiers. Preserve project-native Angular configuration and naming conventions after inspecting the actual files. Feature-specific types/services belong near the feature; `core` is for application-wide concerns; `shared` is for truly reusable UI and utilities; `layouts` for shells and navigation. Avoid redundant service/repository abstractions and empty directories or placeholder modules.
+
+### API and session integration constraints
+
+- Same-origin REST/JSON under `/api`; development Angular proxy targets Express on localhost:3000, Angular dev server historically on 4200. Preserve actual current configuration.
+- Backend session cookies are HttpOnly; do not replace with JWT/localStorage authentication. Frontend maintains current user/session state, not a second authentication authority.
+- CSRF token from backend security endpoint and login response; send `X-CSRF-Token` for protected mutations as required by existing API. Confirm exact endpoint names and response contracts from `docs/api.md` before coding.
+- Authorization guards improve navigation but do not replace backend authorization.
+- Backend error codes are in English; map to clear PT-BR messages. Do not expose raw internal errors.
+- Use real API data and status values; format timestamps in the clinic timezone, not implicitly in the browser timezone.
+- Preserve price snapshots and duration snapshots in historical appointment display. Pending/confirmed appointments occupy availability; cancelled/completed do not. Initial booking status is PENDING.
+- Do not use external runtime APIs, font CDNs or remote icon assets for this college project. The application's own backend is the intended API.
+
+## 11. Accessibility and quality requirements
+
+These are implementation guidance, not claims that the prototype already complies.
+
+- Target WCAG AA contrast: normal text at least 4.5:1, large text at least 3:1; relevant non-text control indicators at least 3:1. Check actual adjacent colors. Pastel border and gray text may need stronger semantic variants.
+- Visible focus indicators, keyboard navigation, semantic headings/landmarks, properly labelled form controls and buttons.
+- Statuses and validation errors must be understandable without color alone.
+- Minimum 44 px interactive targets as a project usability convention, even when icons are smaller.
+- Avoid focus loss during loading, dialog dismissal, tab changes or validation errors; announce meaningful asynchronous feedback.
+- Support text enlargement, long names and localized strings, and narrow screens without horizontal scrolling.
+- Include loading, empty, error, disabled, selected and success states where relevant; use backend-driven states rather than mock-only conditions.
+- Respect reduced-motion preferences if transitions are introduced; avoid ornamental animation.
+- Verify visual consistency using Figma reference frames and real browser rendering, with documented deviations for normalization/accessibility.
+
+## 12. Figma node reference index
+
+All links refer to the original file. Node IDs can be passed to the Figma integration for fresh design context and asset retrieval. The list is representative, not an exhaustive inventory.
+
+| Reference | Node ID | Link |
+|---|---|---|
+| Page 1 | `0:1` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=0-1) |
+| Desktop landing | `1:2` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=1-2) |
+| Mobile landing | `7:62` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=7-62) |
+| Colorset | `55:1182` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=55-1182) |
+| Icon set | `55:1036` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=55-1036) |
+| Calendar | `54:943` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=54-943) |
+| Time-slot picker | `54:999` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=54-999) |
+| Email input | `26:59` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=26-59) |
+| Login button | `26:51` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=26-51) |
+| Appointment card | `51:390` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=51-390) |
+| Authenticated header | `51:646` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=51-646) |
+| Customer appointments (completed history) | `51:174` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=51-174) |
+| Customer appointments (cancelled history) | `51:355` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=51-355) |
+| Customer appointments (empty state) | `51:584` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=51-584) |
+| Success snackbar | `50:161` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=50-161) |
+| Error snackbar | `50:164` | [Open](https://www.figma.com/design/TfBGvtRX8HEDpZe8M2rRSa/?node-id=50-164) |
+
+## 13. M5 roadmap and delivery workflow
+
+| Milestone | Deliverable |
+|---|---|
+| M5.1 Frontend Architecture & Folder Structure | Inspect current Angular configuration, remove starter demo, set up root/routing/locale, preserve proxy and validate build |
+| M5.2 Design System & Global Styles | Tokens, local Inter font, reset, typography, responsive conventions, accessibility states |
+| M5.3 Reusable UI Components | Small set of shared primitives and meaningful variants; local icons as needed |
+| M5.4 Application Layout & Navigation | Public/customer/admin responsive shells and navigation |
+| M5.5 API Client & Error Handling | HttpClient configuration, CSRF, error mapping and API conventions |
+| M5.6 Session & Authentication State | Current account and session lifecycle, login/logout integration foundation |
+| M5.7 Route Guards & Access Control | Session-aware navigation and role protection |
+| M5.8 Frontend Foundation Validation | Build, automated checks and visual/responsive validation |
+
+Later milestones: M6 Customer Booking Flow; M7 Admin Dashboard; M8 Frontend-Backend Integration; M9 Testing & Quality Assurance; M10 Production Deployment & Handover.
+
+Workflow: implement incrementally, provide complete replacement/new files with exact paths (ZIP for multiple files when practical), explain important decisions briefly, run build/tests locally, verify results and commit only after user confirmation. Avoid long sequences of manual insertions. Do not claim code was executed, files were created or milestones completed without actual evidence.
+
+## 14. Current status and open items
+
+- Backend M1–M4 functionality has been implemented; M4.8 regression was reported as 182 passing verification groups, with a dedicated test database. Confirm M4.8 commit if not yet recorded in the conversation.
+- M5 design direction and normalization approved; no M5 implementation has been validated yet.
+- The next input is the current frontend source/configuration. From the repository root, `git archive --format=zip --output=frontend-current.zip HEAD frontend` exports tracked frontend files at HEAD. Uncommitted changes are not included; disclose them if present.
+- Inspect actual `package.json`, `angular.json`, TypeScript configuration, root component, routes, global styles, proxy and assets before generating M5.1 replacement files.
+- Confirm local font asset source/license, export actual icon SVGs as needed, and confirm real clinic logo/photo/contact details.
+- Confirm contrast-safe semantic border, focus, disabled and feedback colors during M5.2. Exact hover/focus/loading states were not finalized in Figma.
+- Validate responsive layouts and missing screens incrementally; no requirement to complete all missing Figma prototypes before implementation.
+- Keep this file in `docs/design-system.md`. It can be attached to another conversation together with the latest source files and API documentation to restore the implementation context without relying on account memory.
