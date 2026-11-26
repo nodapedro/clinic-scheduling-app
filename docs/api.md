@@ -75,31 +75,37 @@ restricted command-line interface.
 
 ## Endpoints
 
-| Method | Path                           | Authentication  | CSRF |
-| ------ | ------------------------------ | --------------- | ---- |
-| GET    | /api/health                    | No              | No   |
-| GET    | /api/ready                     | No              | No   |
-| GET    | /api/security/csrf-token       | No              | No   |
-| POST   | /api/auth/register             | No              | Yes  |
-| POST   | /api/auth/login                | No              | Yes  |
-| GET    | /api/auth/me                   | Yes             | No   |
-| POST   | /api/auth/logout               | Yes             | Yes  |
-| GET    | /api/services                  | No              | No   |
-| GET    | /api/services/:id              | No              | No   |
-| GET    | /api/admin/services            | ADMIN           | No   |
-| GET    | /api/admin/services/:id        | ADMIN           | No   |
-| POST   | /api/admin/services            | ADMIN           | Yes  |
-| PATCH  | /api/admin/services/:id        | ADMIN           | Yes  |
-| GET    | /api/admin/business-hours      | ADMIN           | No   |
-| GET    | /api/admin/business-hours/:id  | ADMIN           | No   |
-| POST   | /api/admin/business-hours      | ADMIN           | Yes  |
-| PATCH  | /api/admin/business-hours/:id  | ADMIN           | Yes  |
-| GET    | /api/admin/blocked-periods     | ADMIN           | No   |
-| GET    | /api/admin/blocked-periods/:id | ADMIN           | No   |
-| POST   | /api/admin/blocked-periods     | ADMIN           | Yes  |
-| PATCH  | /api/admin/blocked-periods/:id | ADMIN           | Yes  |
-| GET    | /api/availability              | CUSTOMER, ADMIN | No   |
-| POST   | /api/appointments              | CUSTOMER        | Yes  |
+| Method | Path                               | Authentication  | CSRF |
+| ------ | ---------------------------------- | --------------- | ---- |
+| GET    | /api/health                        | No              | No   |
+| GET    | /api/ready                         | No              | No   |
+| GET    | /api/security/csrf-token           | No              | No   |
+| POST   | /api/auth/register                 | No              | Yes  |
+| POST   | /api/auth/login                    | No              | Yes  |
+| GET    | /api/auth/me                       | Yes             | No   |
+| POST   | /api/auth/logout                   | Yes             | Yes  |
+| GET    | /api/services                      | No              | No   |
+| GET    | /api/services/:id                  | No              | No   |
+| GET    | /api/admin/services                | ADMIN           | No   |
+| GET    | /api/admin/services/:id            | ADMIN           | No   |
+| POST   | /api/admin/services                | ADMIN           | Yes  |
+| PATCH  | /api/admin/services/:id            | ADMIN           | Yes  |
+| GET    | /api/admin/business-hours          | ADMIN           | No   |
+| GET    | /api/admin/business-hours/:id      | ADMIN           | No   |
+| POST   | /api/admin/business-hours          | ADMIN           | Yes  |
+| PATCH  | /api/admin/business-hours/:id      | ADMIN           | Yes  |
+| GET    | /api/admin/blocked-periods         | ADMIN           | No   |
+| GET    | /api/admin/blocked-periods/:id     | ADMIN           | No   |
+| POST   | /api/admin/blocked-periods         | ADMIN           | Yes  |
+| PATCH  | /api/admin/blocked-periods/:id     | ADMIN           | Yes  |
+| GET    | /api/availability                  | CUSTOMER, ADMIN | No   |
+| POST   | /api/appointments                  | CUSTOMER        | Yes  |
+| GET    | /api/appointments                  | CUSTOMER        | No   |
+| GET    | /api/appointments/:id              | CUSTOMER        | No   |
+| PATCH  | /api/appointments/:id/cancel       | CUSTOMER        | Yes  |
+| GET    | /api/admin/appointments            | ADMIN           | No   |
+| GET    | /api/admin/appointments/:id        | ADMIN           | No   |
+| PATCH  | /api/admin/appointments/:id/status | ADMIN           | Yes  |
 
 ## Health Check
 
@@ -333,30 +339,35 @@ directly to end users.
 
 ## Common Error Codes
 
-| HTTP Status | Error Code               |
-| ----------- | ------------------------ | --------------------------------------------------------------------------------------------------- |
-| 400         | VALIDATION_ERROR         |
-| 400         | INVALID_JSON             |
-| 400         | INVALID_REQUEST          |
-| 401         | INVALID_CREDENTIALS      |
-| 401         | UNAUTHORIZED             |
-| 401         | SESSION_EXPIRED          |
-| 403         | FORBIDDEN                |
-| 403         | INVALID_CSRF_TOKEN       |
-| 404         | ROUTE_NOT_FOUND          |
-| 404         | SERVICE_NOT_FOUND        |
-| 404         | BUSINESS_HOURS_NOT_FOUND |
-| 404         | BLOCKED_PERIOD_NOT_FOUND |
-| 409         | BUSINESS_HOURS_CONFLICT  |
-| 409         | EMAIL_ALREADY_EXISTS     |
-| 409         | DUPLICATE_RESOURCE       |
-| 409         | APPOINTMENT_CONFLICT     | The requested appointment interval is unavailable or conflicts with an existing active appointment. |
-| 413         | PAYLOAD_TOO_LARGE        |
-| 415         | UNSUPPORTED_ENCODING     |
-| 429         | RATE_LIMIT_EXCEEDED      |
-| 429         | AUTH_RATE_LIMIT_EXCEEDED |
-| 429         | CSRF_RATE_LIMIT_EXCEEDED |
-| 500         | INTERNAL_SERVER_ERROR    |
+| HTTP Status | Error Code                            |
+| ----------- | ------------------------------------- |
+| 400         | VALIDATION_ERROR                      |
+| 400         | INVALID_JSON                          |
+| 400         | INVALID_REQUEST                       |
+| 401         | INVALID_CREDENTIALS                   |
+| 401         | UNAUTHORIZED                          |
+| 401         | SESSION_EXPIRED                       |
+| 403         | FORBIDDEN                             |
+| 403         | INVALID_CSRF_TOKEN                    |
+| 404         | ROUTE_NOT_FOUND                       |
+| 404         | SERVICE_NOT_FOUND                     |
+| 404         | BUSINESS_HOURS_NOT_FOUND              |
+| 404         | BLOCKED_PERIOD_NOT_FOUND              |
+| 404         | APPOINTMENT_NOT_FOUND                 |
+| 409         | BUSINESS_HOURS_CONFLICT               |
+| 409         | EMAIL_ALREADY_EXISTS                  |
+| 409         | DUPLICATE_RESOURCE                    |
+| 409         | APPOINTMENT_CONFLICT                  |
+| 409         | INVALID_APPOINTMENT_STATUS_TRANSITION |
+| 409         | APPOINTMENT_CANCELLATION_NOT_ALLOWED  |
+| 409         | APPOINTMENT_ALREADY_ENDED             |
+| 409         | APPOINTMENT_NOT_ENDED                 |
+| 413         | PAYLOAD_TOO_LARGE                     |
+| 415         | UNSUPPORTED_ENCODING                  |
+| 429         | RATE_LIMIT_EXCEEDED                   |
+| 429         | AUTH_RATE_LIMIT_EXCEEDED              |
+| 429         | CSRF_RATE_LIMIT_EXCEEDED              |
+| 500         | INTERNAL_SERVER_ERROR                 |
 
 ## Rate Limiting
 
@@ -1483,12 +1494,12 @@ when the transaction commits or rolls back.
 The following application operations participate in
 the shared scheduling lock:
 
-| Resource        | Operations        |
-| --------------- | ----------------- |
-| Services        | Create and update |
-| Business hours  | Create and update |
-| Blocked periods | Create and update |
-| Appointments    | Create            |
+| Resource        | Operations                           |
+| --------------- | ------------------------------------ |
+| Services        | Create and update                    |
+| Business hours  | Create and update                    |
+| Blocked periods | Create and update                    |
+| Appointments    | Create, cancel, confirm and complete |
 
 These operations are coordinated to prevent scheduling
 changes from invalidating availability between validation
@@ -1571,11 +1582,360 @@ additional generic validation codes.
 The appointment creation endpoint does not support:
 
 - Temporary slot reservations.
-- Idempotency keys.
+- Idempotency keys for appointment creation.
 - Administrator-created appointments.
 - Appointment rescheduling.
-- Appointment cancellation.
-- Appointment status management.
 
-Appointment consultation and lifecycle management
-are handled separately from appointment creation.
+Appointment consultation, cancellation, and status
+management are provided through separate endpoints
+documented in the Appointment Management section.
+
+## Appointment Management
+
+Appointment management provides authenticated customers
+and administrators with appointment consultation and
+lifecycle management capabilities.
+
+### Access Control
+
+| Operation                      | CUSTOMER                | ADMIN                  |
+| ------------------------------ | ----------------------- | ---------------------- |
+| List appointments              | Own appointments        | All appointments       |
+| View appointment details       | Own appointments        | Any appointment        |
+| Cancel appointment             | Own future appointments | Any active appointment |
+| Confirm appointment            | No                      | Yes                    |
+| Complete appointment           | No                      | Yes                    |
+| Permanently delete appointment | No                      | No                     |
+
+Customer appointment queries are scoped to the
+authenticated account.
+
+Customers cannot provide an alternative customer
+identifier through request parameters or bodies.
+
+### Appointment Lifecycle
+
+| Current Status | Allowed Target Statuses |
+| -------------- | ----------------------- |
+| PENDING        | CONFIRMED, CANCELLED    |
+| CONFIRMED      | CANCELLED, COMPLETED    |
+| CANCELLED      | None                    |
+| COMPLETED      | None                    |
+
+CANCELLED and COMPLETED are terminal statuses.
+
+Repeated requests to set the current status are
+successful no-op operations.
+
+No-op operations do not modify the appointment's
+update timestamp.
+
+### List Customer Appointments
+
+GET /api/appointments
+
+Requires an authenticated CUSTOMER account.
+
+Returns only appointments owned by the authenticated
+customer.
+
+Success status: 200 OK.
+
+### List Administrative Appointments
+
+GET /api/admin/appointments
+
+Requires an authenticated ADMIN account.
+
+Returns appointments across all customer accounts.
+
+Success status: 200 OK.
+
+### List Query Parameters
+
+Both appointment listing endpoints support the
+following optional query parameters.
+
+| Parameter | Type               | Default      | Description                                             |
+| --------- | ------------------ | ------------ | ------------------------------------------------------- |
+| status    | Appointment status | All statuses | Filter by current appointment status                    |
+| date      | YYYY-MM-DD         | All dates    | Filter by appointment start date in the clinic timezone |
+| page      | Positive integer   | 1            | Requested page number                                   |
+| limit     | Positive integer   | 20           | Maximum number of records per page                      |
+
+The maximum page size is 100.
+
+The maximum accepted page number is 1000000.
+
+Unknown query parameters are rejected.
+
+Appointment history queries are not restricted
+by the current booking horizon.
+
+Examples:
+
+GET /api/appointments?status=PENDING
+
+GET /api/admin/appointments?date=2026-12-10
+
+GET /api/admin/appointments?page=1&limit=20
+
+Appointments are ordered by start timestamp in
+descending order, with the identifier as a
+deterministic tie-breaker.
+
+### List Response
+
+Success status: 200 OK.
+
+```json
+{
+  "appointments": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "customerId": "00000000-0000-4000-8000-000000000002",
+      "serviceId": "00000000-0000-4000-8000-000000000001",
+      "startsAt": "2026-12-10T11:00:00.000Z",
+      "endsAt": "2026-12-10T12:00:00.000Z",
+      "status": "CONFIRMED",
+      "priceSnapshot": "120.00",
+      "durationSnapshot": 60,
+      "createdAt": "2026-11-26T13:00:00.000Z",
+      "updatedAt": "2026-11-26T14:00:00.000Z",
+      "serviceName": "Podiatry consultation",
+      "customerName": "Example Customer",
+      "customerPhone": "43999999999"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1
+  }
+}
+```
+
+### Pagination
+
+| Field      | Type    | Description                        |
+| ---------- | ------- | ---------------------------------- |
+| page       | integer | Requested page number              |
+| limit      | integer | Maximum records per page           |
+| total      | integer | Total records matching the filters |
+| totalPages | integer | Total number of matching pages     |
+
+Pages beyond the available results return HTTP 200
+with an empty appointments array.
+
+If no records match the filters, total and
+totalPages are both zero.
+
+### Appointment Details
+
+GET /api/appointments/:id
+
+Requires an authenticated CUSTOMER account.
+
+Customers can only retrieve appointments associated
+with their own accounts.
+
+GET /api/admin/appointments/:id
+
+Requires an authenticated ADMIN account.
+
+Administrators can retrieve any appointment.
+
+Success status: 200 OK.
+
+The response contains the appointment details
+wrapped in an appointment property.
+
+### Extended Appointment Representation
+
+Appointment consultation and status management
+responses include all fields documented in the
+Appointment Creation representation, plus:
+
+| Field         | Type   | Description                     |
+| ------------- | ------ | ------------------------------- |
+| serviceName   | string | Current associated service name |
+| customerName  | string | Current customer full name      |
+| customerPhone | string | Current customer phone number   |
+
+These additional fields represent current database
+values, not historical snapshots.
+
+Price and duration remain historical snapshots.
+
+Account password hashes and other authentication
+information are not included.
+
+All appointment timestamps are returned in UTC.
+
+Appointment responses include a Cache-Control:
+no-store header.
+
+### Customer Appointment Cancellation
+
+PATCH /api/appointments/:id/cancel
+
+Requires an authenticated CUSTOMER account
+and a valid CSRF token.
+
+Request body:
+
+```json
+{}
+```
+
+Customers may cancel their own PENDING or CONFIRMED
+appointments before the scheduled start time.
+
+Customers cannot cancel appointments that have
+already started.
+
+Repeated cancellation of an already cancelled
+owned appointment succeeds without modifying it.
+
+Cancellation preserves the appointment record
+and its historical snapshots.
+
+Success status: 200 OK.
+
+The response contains the updated appointment
+wrapped in an appointment property.
+
+### Administrative Appointment Status Management
+
+PATCH /api/admin/appointments/:id/status
+
+Requires an authenticated ADMIN account
+and a valid CSRF token.
+
+Supported target statuses:
+
+- CONFIRMED
+- CANCELLED
+- COMPLETED
+
+Example request:
+
+```json
+{
+  "status": "CONFIRMED"
+}
+```
+
+Administrators may confirm PENDING appointments
+before their scheduled end.
+
+Administrators may cancel PENDING or CONFIRMED
+appointments, including appointments whose
+scheduled start or end is in the past.
+
+Administrators may complete CONFIRMED appointments
+only after their scheduled end.
+
+Invalid lifecycle transitions are rejected.
+
+Success status: 200 OK.
+
+The response contains the updated appointment
+wrapped in an appointment property.
+
+### Availability Effects
+
+PENDING and CONFIRMED appointments occupy
+the clinic's availability.
+
+CANCELLED and COMPLETED appointments do not
+occupy availability.
+
+Cancelling an appointment releases its interval
+for subsequent availability calculations, subject
+to all other scheduling restrictions.
+
+Confirming an existing PENDING appointment does
+not perform a new availability calculation.
+
+Administrative scheduling changes do not
+automatically invalidate existing appointments.
+
+### Transactional Status Management
+
+Appointment status mutations execute inside
+a PostgreSQL transaction using READ COMMITTED
+isolation.
+
+The transaction acquires the shared scheduling
+advisory lock before validating appointment
+ownership and lifecycle rules.
+
+Status mutations are coordinated with appointment
+creation and administrative scheduling mutations.
+
+Concurrent status mutations are validated against
+the latest committed appointment status.
+
+Status updates do not modify appointment price,
+duration, start or end snapshots.
+
+### Resource Ownership Protection
+
+Customer appointment queries and mutations are
+restricted to records owned by the authenticated
+customer.
+
+Requests for appointments belonging to another
+customer return HTTP 404 with the
+APPOINTMENT_NOT_FOUND error code.
+
+Nonexistent appointments return the same response.
+
+This prevents unauthorized disclosure of appointment
+existence.
+
+### Appointment Management Errors
+
+| HTTP Status | Error Code                            | Description                                     |
+| ----------- | ------------------------------------- | ----------------------------------------------- |
+| 400         | VALIDATION_ERROR                      | Invalid request parameters or body              |
+| 401         | UNAUTHORIZED                          | Authentication required                         |
+| 403         | FORBIDDEN                             | Insufficient permissions                        |
+| 403         | INVALID_CSRF_TOKEN                    | Invalid or missing CSRF token                   |
+| 404         | APPOINTMENT_NOT_FOUND                 | Appointment does not exist or is not accessible |
+| 409         | INVALID_APPOINTMENT_STATUS_TRANSITION | Requested lifecycle transition is not allowed   |
+| 409         | APPOINTMENT_CANCELLATION_NOT_ALLOWED  | Customer cancellation is no longer permitted    |
+| 409         | APPOINTMENT_ALREADY_ENDED             | An ended appointment cannot be confirmed        |
+| 409         | APPOINTMENT_NOT_ENDED                 | Appointment cannot yet be completed             |
+
+#### Field-Level Validation Codes
+
+| Field  | Error Code                 |
+| ------ | -------------------------- |
+| id     | INVALID_UUID               |
+| date   | INVALID_DATE               |
+| status | INVALID_APPOINTMENT_STATUS |
+| page   | INVALID_POSITIVE_INTEGER   |
+| page   | INVALID_PAGE               |
+| limit  | INVALID_POSITIVE_INTEGER   |
+| limit  | INVALID_LIMIT              |
+
+Generic validation codes may also be returned
+for invalid types, unknown properties, or
+unsupported numeric values.
+
+### Current Limitations
+
+Appointment management does not currently support:
+
+- Appointment rescheduling.
+- Administrator-created appointments.
+- Cancellation reasons.
+- Appointment status change history.
+- Automated appointment reminders.
+- Physical appointment deletion.
+
+Cancelled appointments remain accessible
+as historical records.

@@ -1,6 +1,4 @@
-import type {
-  AppointmentStatus,
-} from "../enums/appointment-status.enum.js";
+import type { AppointmentStatus } from "../enums/appointment-status.enum.js";
 
 export interface AppointmentResponse {
   id: string;
@@ -13,4 +11,20 @@ export interface AppointmentResponse {
   durationSnapshot: number;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface AppointmentDetailsResponse extends AppointmentResponse {
+  serviceName: string;
+  customerName: string;
+  customerPhone: string;
+}
+
+export interface AppointmentListResponse {
+  appointments: AppointmentDetailsResponse[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
