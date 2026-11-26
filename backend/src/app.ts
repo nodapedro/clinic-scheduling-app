@@ -5,34 +5,24 @@ import { AppDataSource } from "./config/data-source.js";
 import { env } from "./config/env.js";
 import { sessionMiddleware } from "./config/session.js";
 
-import {
-  apiRateLimiter,
-  csrfRateLimiter,
-} from "./config/rate-limit.js";
+import { apiRateLimiter, csrfRateLimiter } from "./config/rate-limit.js";
+
+import { sessionExpirationMiddleware } from "./middlewares/session-expiration.middleware.js";
+
+import { csrfMiddleware } from "./middlewares/csrf.middleware.js";
+
+import { notFoundMiddleware } from "./middlewares/not-found.middleware.js";
+
+import { errorHandlerMiddleware } from "./middlewares/error-handler.middleware.js";
+
+import { securityRouter } from "./routes/security.routes.js";
+
+import { authRouter } from "./routes/auth.routes.js";
 
 import {
-  sessionExpirationMiddleware,
-} from "./middlewares/session-expiration.middleware.js";
-
-import {
-  csrfMiddleware,
-} from "./middlewares/csrf.middleware.js";
-
-import {
-  notFoundMiddleware,
-} from "./middlewares/not-found.middleware.js";
-
-import {
-  errorHandlerMiddleware,
-} from "./middlewares/error-handler.middleware.js";
-
-import {
-  securityRouter,
-} from "./routes/security.routes.js";
-
-import {
-  authRouter,
-} from "./routes/auth.routes.js";
+  publicServiceRouter,
+  adminServiceRouter,
+} from "./routes/service.routes.js";
 
 export function createApp(): Express {
   const app = express();
@@ -56,16 +46,12 @@ export function createApp(): Express {
   app.get("/api/ready", async (_request, response) => {
     try {
       if (!AppDataSource.isInitialized) {
-        throw new Error(
-          "DataSource is not initialized.",
-        );
+        throw new Error("DataSource is not initialized.");
       }
 
       await AppDataSource.query("SELECT 1");
 
-      await AppDataSource.query(
-        'SELECT 1 FROM "sessions" LIMIT 1',
-      );
+      await AppDataSource.query('SELECT 1 FROM "sessions" LIMIT 1');
 
       response.status(200).json({
         status: "ready",
@@ -96,6 +82,14 @@ export function createApp(): Express {
   app.use("/api/security", securityRouter);
 
   app.use("/api/auth", authRouter);
+
+  app.use("/api/security", securityRouter);
+
+  app.use("/api/auth", authRouter);
+
+  app.use("/api/services", publicServiceRouter);
+
+  app.use("/api/admin/services", adminServiceRouter);
 
   app.use(notFoundMiddleware);
 
