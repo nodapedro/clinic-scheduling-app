@@ -75,25 +75,29 @@ restricted command-line interface.
 
 ## Endpoints
 
-| Method | Path                          | Authentication | CSRF |
-| ------ | ----------------------------- | -------------- | ---- |
-| GET    | /api/health                   | No             | No   |
-| GET    | /api/ready                    | No             | No   |
-| GET    | /api/security/csrf-token      | No             | No   |
-| POST   | /api/auth/register            | No             | Yes  |
-| POST   | /api/auth/login               | No             | Yes  |
-| GET    | /api/auth/me                  | Yes            | No   |
-| POST   | /api/auth/logout              | Yes            | Yes  |
-| GET    | /api/services                 | No             | No   |
-| GET    | /api/services/:id             | No             | No   |
-| GET    | /api/admin/services           | ADMIN          | No   |
-| GET    | /api/admin/services/:id       | ADMIN          | No   |
-| POST   | /api/admin/services           | ADMIN          | Yes  |
-| PATCH  | /api/admin/services/:id       | ADMIN          | Yes  |
-| GET    | /api/admin/business-hours     | ADMIN          | No   |
-| GET    | /api/admin/business-hours/:id | ADMIN          | No   |
-| POST   | /api/admin/business-hours     | ADMIN          | Yes  |
-| PATCH  | /api/admin/business-hours/:id | ADMIN          | Yes  |
+| Method | Path                           | Authentication | CSRF |
+| ------ | ------------------------------ | -------------- | ---- |
+| GET    | /api/health                    | No             | No   |
+| GET    | /api/ready                     | No             | No   |
+| GET    | /api/security/csrf-token       | No             | No   |
+| POST   | /api/auth/register             | No             | Yes  |
+| POST   | /api/auth/login                | No             | Yes  |
+| GET    | /api/auth/me                   | Yes            | No   |
+| POST   | /api/auth/logout               | Yes            | Yes  |
+| GET    | /api/services                  | No             | No   |
+| GET    | /api/services/:id              | No             | No   |
+| GET    | /api/admin/services            | ADMIN          | No   |
+| GET    | /api/admin/services/:id        | ADMIN          | No   |
+| POST   | /api/admin/services            | ADMIN          | Yes  |
+| PATCH  | /api/admin/services/:id        | ADMIN          | Yes  |
+| GET    | /api/admin/business-hours      | ADMIN          | No   |
+| GET    | /api/admin/business-hours/:id  | ADMIN          | No   |
+| POST   | /api/admin/business-hours      | ADMIN          | Yes  |
+| PATCH  | /api/admin/business-hours/:id  | ADMIN          | Yes  |
+| GET    | /api/admin/blocked-periods     | ADMIN          | No   |
+| GET    | /api/admin/blocked-periods/:id | ADMIN          | No   |
+| POST   | /api/admin/blocked-periods     | ADMIN          | Yes  |
+| PATCH  | /api/admin/blocked-periods/:id | ADMIN          | Yes  |
 
 ## Health Check
 
@@ -340,6 +344,7 @@ directly to end users.
 | 404         | ROUTE_NOT_FOUND          |
 | 404         | SERVICE_NOT_FOUND        |
 | 404         | BUSINESS_HOURS_NOT_FOUND |
+| 404         | BLOCKED_PERIOD_NOT_FOUND |
 | 409         | BUSINESS_HOURS_CONFLICT  |
 | 409         | EMAIL_ALREADY_EXISTS     |
 | 409         | DUPLICATE_RESOURCE       |
@@ -833,6 +838,258 @@ the availability and appointment modules.
 | closesAt | INVALID_TIME                    |
 | closesAt | INVALID_BUSINESS_HOURS_INTERVAL |
 | body     | EMPTY_UPDATE                    |
+
+These codes are not exhaustive. Generic validation
+codes may also be returned.
+
+## Blocked Period Management
+
+Blocked periods represent temporary clinic
+unavailability, including holidays, vacations,
+personal appointments, and other interruptions.
+
+All blocked period endpoints require an authenticated
+ADMIN account.
+
+Blocked period titles and descriptions are not
+exposed through public endpoints.
+
+### Blocked Period Representation
+
+| Field       | Type               | Description                   |
+| ----------- | ------------------ | ----------------------------- |
+| id          | UUID               | Blocked period identifier     |
+| title       | string             | Blocked period title          |
+| description | string or null     | Optional description          |
+| startsAt    | ISO 8601 timestamp | Inclusive start of the period |
+| endsAt      | ISO 8601 timestamp | Exclusive end of the period   |
+| isActive    | boolean            | Whether the period is active  |
+| createdAt   | ISO 8601 timestamp | Creation time                 |
+| updatedAt   | ISO 8601 timestamp | Last update time              |
+
+Example response:
+
+```json
+{
+  "blockedPeriod": {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "title": "Christmas holiday",
+    "description": "The clinic will be closed.",
+    "startsAt": "2026-12-25T03:00:00.000Z",
+    "endsAt": "2026-12-26T03:00:00.000Z",
+    "isActive": true,
+    "createdAt": "2026-11-26T10:00:00.000Z",
+    "updatedAt": "2026-11-26T10:00:00.000Z"
+  }
+}
+```
+
+### Date and Time Representation
+
+Blocked periods use absolute timestamps.
+
+Request timestamps must use ISO 8601 datetime
+format with an explicit timezone offset or Z.
+
+Examples:
+
+- 2026-12-25T00:00:00-03:00
+- 2026-12-25T03:00:00Z
+
+Both examples represent the same instant.
+
+Fractional seconds are supported up to millisecond
+precision.
+
+Responses serialize timestamps in UTC.
+
+The frontend should display timestamps using the
+clinic's America/Sao_Paulo timezone.
+
+Intervals are start-inclusive and end-exclusive.
+
+### List Blocked Periods
+
+GET /api/admin/blocked-periods
+
+Returns all active and inactive blocked periods
+ordered by start timestamp and identifier.
+
+Success status: 200 OK.
+
+Response format:
+
+```json
+{
+  "blockedPeriods": []
+}
+```
+
+### Blocked Period Details
+
+GET /api/admin/blocked-periods/:id
+
+Returns the specified blocked period regardless
+of its active status.
+
+Success status: 200 OK.
+
+Nonexistent blocked periods return HTTP 404
+with the BLOCKED_PERIOD_NOT_FOUND error code.
+
+### Create Blocked Period
+
+POST /api/admin/blocked-periods
+
+Requires a valid CSRF token.
+
+Request body:
+
+```json
+{
+  "title": "Christmas holiday",
+  "description": "The clinic will be closed.",
+  "startsAt": "2026-12-25T00:00:00-03:00",
+  "endsAt": "2026-12-26T00:00:00-03:00"
+}
+```
+
+Validation rules:
+
+- Title: 2 to 100 characters after trimming.
+- Description: optional, nullable, and up to
+  2000 characters after trimming.
+- Empty descriptions are normalized to null.
+- Timestamps must include an explicit timezone
+  offset or Z.
+- The end timestamp must be later than the
+  start timestamp.
+- Unknown properties are rejected.
+- New blocked periods are active by default.
+
+Success status: 201 Created.
+
+The response contains the created blocked period
+wrapped in a blockedPeriod property.
+
+### Update Blocked Period
+
+PATCH /api/admin/blocked-periods/:id
+
+Requires a valid CSRF token.
+
+Supports partial updates of title, description,
+startsAt, endsAt, and isActive.
+
+At least one property must be provided.
+
+Example:
+
+```json
+{
+  "endsAt": "2026-12-27T00:00:00-03:00"
+}
+```
+
+To deactivate a blocked period:
+
+```json
+{
+  "isActive": false
+}
+```
+
+To reactivate a blocked period:
+
+```json
+{
+  "isActive": true
+}
+```
+
+To clear the optional description:
+
+```json
+{
+  "description": null
+}
+```
+
+The complete resulting interval is validated
+against the persisted values.
+
+Success status: 200 OK.
+
+The response contains the updated blocked period
+wrapped in a blockedPeriod property.
+
+### Response Contracts
+
+| Operation | Status | Response             |
+| --------- | ------ | -------------------- |
+| List      | 200    | blockedPeriods array |
+| Details   | 200    | blockedPeriod object |
+| Create    | 201    | blockedPeriod object |
+| Update    | 200    | blockedPeriod object |
+
+### Overlap Rules
+
+Blocked periods may overlap.
+
+Consecutive periods and periods spanning multiple
+days are allowed.
+
+Periods outside regular business hours are allowed.
+
+Past blocked periods are allowed.
+
+Deactivating one blocked period does not affect
+other overlapping blocked periods.
+
+Future availability calculations must consider
+the combined unavailability of all applicable
+active blocked periods.
+
+### Blocked Period Lifecycle
+
+Blocked periods can be deactivated and reactivated.
+
+Physical deletion is not exposed through the API.
+
+Inactive blocked periods remain accessible to
+administrators.
+
+Creating or updating a blocked period does not
+automatically cancel existing appointments.
+
+Future appointment creation must reject intervals
+that overlap an active blocked period.
+
+Appointment-related rules will be enforced by
+the availability and appointment modules.
+
+### Blocked Period Errors
+
+| HTTP Status | Error Code               |
+| ----------- | ------------------------ |
+| 400         | VALIDATION_ERROR         |
+| 401         | UNAUTHORIZED             |
+| 403         | FORBIDDEN                |
+| 403         | INVALID_CSRF_TOKEN       |
+| 404         | BLOCKED_PERIOD_NOT_FOUND |
+
+#### Field-Level Validation Codes
+
+| Field       | Error Code                      |
+| ----------- | ------------------------------- |
+| id          | INVALID_UUID                    |
+| title       | TITLE_TOO_SHORT                 |
+| title       | TITLE_TOO_LONG                  |
+| description | DESCRIPTION_TOO_LONG            |
+| startsAt    | INVALID_DATETIME                |
+| endsAt      | INVALID_DATETIME                |
+| endsAt      | INVALID_BLOCKED_PERIOD_INTERVAL |
+| body        | EMPTY_UPDATE                    |
 
 These codes are not exhaustive. Generic validation
 codes may also be returned.
