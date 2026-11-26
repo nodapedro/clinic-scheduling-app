@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { AppDataSource } from "./config/data-source.js";
+import { closeSessionStore } from "./config/session.js";
 
 let server: Server | undefined;
 let isShuttingDown = false;
@@ -26,10 +27,7 @@ async function closeHttpServer(): Promise<void> {
   });
 }
 
-async function shutdown(
-  reason: string,
-  exitCode = 0,
-): Promise<void> {
+async function shutdown(reason: string, exitCode = 0): Promise<void> {
   if (isShuttingDown) {
     return;
   }
@@ -49,12 +47,22 @@ async function shutdown(
 
     console.log("HTTP server closed.");
 
-    if (AppDataSource.isInitialized) {
-      await AppDataSource.destroy();
+    const cleanupResults = await Promise.allSettled([
+      closeSessionStore(),
 
-      console.log("Database connection closed.");
+      AppDataSource.isInitialized ? AppDataSource.destroy() : Promise.resolve(),
+    ]);
+
+    const failed = cleanupResults.some(
+      (result) => result.status === "rejected",
+    );
+
+    if (failed) {
+      throw new Error("One or more database resources could not be closed.");
     }
 
+    console.log("Session store closed.");
+    console.log("Database connection closed.");
     console.log("Shutdown completed.");
 
     process.exitCode = exitCode;
@@ -62,6 +70,8 @@ async function shutdown(
     console.error("Shutdown failed:", error);
 
     process.exitCode = 1;
+
+    process.exit(1);
   } finally {
     clearTimeout(timeout);
   }
@@ -72,6 +82,8 @@ async function bootstrap(): Promise<void> {
     console.log("Starting application...");
 
     await AppDataSource.initialize();
+
+    await AppDataSource.query('SELECT 1 FROM "sessions" LIMIT 1');
 
     console.log("Database connection established.");
 
@@ -103,9 +115,7 @@ async function bootstrap(): Promise<void> {
       void shutdown("SIGTERM");
     });
 
-    console.log(
-      `Server running on http://localhost:${env.port}`,
-    );
+    console.log(`Server running on http://localhost:${env.port}`);
 
     console.log(`Environment: ${env.nodeEnv}`);
   } catch (error) {

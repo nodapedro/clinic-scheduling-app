@@ -2,6 +2,21 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 
 import { AppDataSource } from "./config/data-source.js";
+import { env } from "./config/env.js";
+import { sessionMiddleware } from "./config/session.js";
+
+import {
+  apiRateLimiter,
+  csrfRateLimiter,
+} from "./config/rate-limit.js";
+
+import {
+  sessionExpirationMiddleware,
+} from "./middlewares/session-expiration.middleware.js";
+
+import {
+  csrfMiddleware,
+} from "./middlewares/csrf.middleware.js";
 
 import {
   notFoundMiddleware,
@@ -11,14 +26,20 @@ import {
   errorHandlerMiddleware,
 } from "./middlewares/error-handler.middleware.js";
 
+import {
+  securityRouter,
+} from "./routes/security.routes.js";
+
 export function createApp(): Express {
   const app = express();
 
   app.disable("x-powered-by");
 
-  app.use(helmet());
+  if (env.trustProxy) {
+    app.set("trust proxy", 1);
+  }
 
-  app.use(express.json({ limit: "20kb" }));
+  app.use(helmet());
 
   app.get("/api/health", (_request, response) => {
     response.status(200).json({
@@ -36,6 +57,10 @@ export function createApp(): Express {
 
       await AppDataSource.query("SELECT 1");
 
+      await AppDataSource.query(
+        'SELECT 1 FROM "sessions" LIMIT 1',
+      );
+
       response.status(200).json({
         status: "ready",
         database: "connected",
@@ -49,6 +74,20 @@ export function createApp(): Express {
       });
     }
   });
+
+  app.use("/api", apiRateLimiter);
+
+  app.use("/api/security", csrfRateLimiter);
+
+  app.use(express.json({ limit: "20kb" }));
+
+  app.use("/api", sessionMiddleware);
+
+  app.use("/api", sessionExpirationMiddleware);
+
+  app.use("/api", csrfMiddleware);
+
+  app.use("/api/security", securityRouter);
 
   app.use(notFoundMiddleware);
 
