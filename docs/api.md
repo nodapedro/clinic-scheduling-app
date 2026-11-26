@@ -4,7 +4,8 @@
 
 The Clinic Scheduling App provides a REST API
 for customer authentication, session management,
-and clinic service management. Scheduling operations will be added in subsequent modules.
+clinic service management, availability calculation,
+and appointment lifecycle management.
 
 The API uses JSON for request and response bodies.
 
@@ -581,13 +582,13 @@ Success status: 200 OK.
 Services are deactivated rather than physically deleted.
 
 Inactive services are excluded from the public catalog
-and must not be accepted for new appointments. Enforcement of this booking rule will be implemented in the appointment creation module.
+and are rejected for new appointments by the appointment creation module.
 
 Deactivation does not automatically cancel existing
 appointments.
 
 Changes to service prices and durations do not modify
-existing appointment snapshots. These appointment lifecycle rules will be verified when appointment management is implemented.
+existing appointment snapshots.
 
 ### Service Errors
 
@@ -828,7 +829,7 @@ consider only active business hours.
 Changes to business hours do not automatically
 cancel existing appointments.
 
-Appointment-related rules will be enforced by
+Appointment-related rules are enforced by
 the availability and appointment modules.
 
 ### Business Hours Errors
@@ -1079,7 +1080,7 @@ automatically cancel existing appointments.
 Future appointment creation must reject intervals
 that overlap an active blocked period.
 
-Appointment-related rules will be enforced by
+Appointment-related rules are enforced by
 the availability and appointment modules.
 
 ### Blocked Period Errors
@@ -1351,7 +1352,7 @@ The initial appointment status is PENDING.
 
 ### Resource Ownership
 
-The customer identifier is obtained from the authenticated
+The customer identifier is derived from the authenticated
 account established by the authentication middleware.
 
 The API does not accept a customerId property in the
@@ -1359,6 +1360,15 @@ request body.
 
 Customers can only create appointments associated with
 their own accounts.
+
+The appointment service independently enforces CUSTOMER
+role authorization before creating an appointment.
+
+The account's active status and current role are
+revalidated inside the scheduling transaction.
+
+A shared database row lock protects the authenticated
+account against concurrent updates during the transaction.
 
 ### Booking Rules
 
@@ -1883,18 +1893,68 @@ duration, start or end snapshots.
 
 ### Resource Ownership Protection
 
-Customer appointment queries and mutations are
-restricted to records owned by the authenticated
-customer.
+Customer appointment queries and mutations are restricted
+to records owned by the authenticated customer.
 
-Requests for appointments belonging to another
-customer return HTTP 404 with the
-APPOINTMENT_NOT_FOUND error code.
+Administrators may access appointments across all customer
+accounts through administrative endpoints.
 
+Ownership restrictions are applied directly to database
+queries and mutation statements.
+
+Requests for appointments belonging to another customer
+return HTTP 404 with the APPOINTMENT_NOT_FOUND error code.
 Nonexistent appointments return the same response.
 
-This prevents unauthorized disclosure of appointment
-existence.
+This prevents unauthorized disclosure of appointment existence.
+
+#### Defense in Depth
+
+Appointment authorization is enforced through three
+complementary mechanisms:
+
+- Authentication middleware validates the current account.
+- Role authorization middleware protects HTTP endpoints.
+- Appointment service methods enforce role and ownership restrictions.
+
+The appointment service explicitly recognizes CUSTOMER and
+ADMIN roles. Unknown roles are denied by default.
+
+#### Transactional Account Authorization
+
+Appointment creation and status mutations revalidate the
+authenticated account inside the database transaction.
+
+Inactive and nonexistent accounts are rejected with HTTP 401.
+Requests with stale account roles are rejected with HTTP 403.
+
+Account authorization uses a shared database row lock to
+prevent concurrent account modifications during appointment
+mutations. The scheduling advisory lock is acquired before
+the account row lock.
+
+#### Ownership and Filtering
+
+Appointment ownership restrictions are preserved when combining
+status filters, date filters, and pagination.
+
+Customer-controlled query parameters cannot override the
+authenticated customer scope. Pagination totals include only
+records accessible to the authenticated account.
+
+#### Trust Boundary
+
+The authenticated actor is supplied by the authentication
+middleware and is not accepted from client-controlled request
+properties.
+
+Read operations rely on the authenticated actor established
+for the current request. Write operations additionally
+revalidate account permissions within the database transaction.
+
+Administrative catalog and schedule configuration services
+continue to rely on authorization at their HTTP routes.
+Database-level row security is not currently implemented.
 
 ### Appointment Management Errors
 
