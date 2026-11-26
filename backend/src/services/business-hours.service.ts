@@ -7,10 +7,9 @@ import type {
   UpdateBusinessHoursInput,
 } from "../validators/business-hours.schema.js";
 
-type BusinessHoursResponse = Omit<
-  BusinessHour,
-  "opensAt" | "closesAt"
-> & {
+import { acquireSchedulingLock } from "../utils/scheduling-lock.js";
+
+type BusinessHoursResponse = Omit<BusinessHour, "opensAt" | "closesAt"> & {
   opensAt: string;
   closesAt: string;
 };
@@ -28,10 +27,7 @@ export class BusinessHoursManagementService {
     );
   }
 
-  private validateInterval(
-    opensAt: string,
-    closesAt: string,
-  ): void {
+  private validateInterval(opensAt: string, closesAt: string): void {
     if (opensAt >= closesAt) {
       throw new AppError(
         400,
@@ -47,9 +43,7 @@ export class BusinessHoursManagementService {
     }
   }
 
-  private toResponse(
-    businessHours: BusinessHour,
-  ): BusinessHoursResponse {
+  private toResponse(businessHours: BusinessHour): BusinessHoursResponse {
     return {
       ...businessHours,
       opensAt: businessHours.opensAt.slice(0, 5),
@@ -66,16 +60,11 @@ export class BusinessHoursManagementService {
       },
     });
 
-    return businessHours.map((item) =>
-      this.toResponse(item),
-    );
+    return businessHours.map((item) => this.toResponse(item));
   }
 
-  async findById(
-    id: string,
-  ): Promise<BusinessHoursResponse> {
-    const businessHours =
-      await this.repository.findOneBy({ id });
+  async findById(id: string): Promise<BusinessHoursResponse> {
+    const businessHours = await this.repository.findOneBy({ id });
 
     if (!businessHours) {
       throw this.notFound();
@@ -87,58 +76,58 @@ export class BusinessHoursManagementService {
   async create(
     input: CreateBusinessHoursInput,
   ): Promise<BusinessHoursResponse> {
-    this.validateInterval(
-      input.opensAt,
-      input.closesAt,
-    );
+    this.validateInterval(input.opensAt, input.closesAt);
 
-    const businessHours = this.repository.create({
-      weekday: input.weekday,
-      opensAt: input.opensAt,
-      closesAt: input.closesAt,
-      isActive: true,
+    return AppDataSource.transaction("READ COMMITTED", async (manager) => {
+      await acquireSchedulingLock(manager);
+
+      const repository = manager.getRepository(BusinessHour);
+
+      const businessHours = repository.create({
+        weekday: input.weekday,
+        opensAt: input.opensAt,
+        closesAt: input.closesAt,
+        isActive: true,
+      });
+
+      const saved = await repository.save(businessHours);
+
+      return this.toResponse(saved);
     });
-
-    const saved =
-      await this.repository.save(businessHours);
-
-    return this.toResponse(saved);
   }
 
   async update(
     id: string,
     input: UpdateBusinessHoursInput,
   ): Promise<BusinessHoursResponse> {
-    return AppDataSource.transaction(
-      async (manager) => {
-        const repository =
-          manager.getRepository(BusinessHour);
+    return AppDataSource.transaction("READ COMMITTED", async (manager) => {
+      await acquireSchedulingLock(manager);
 
-        const current = await repository.findOne({
-          where: { id },
-          lock: {
-            mode: "pessimistic_write",
-          },
-        });
+      const repository = manager.getRepository(BusinessHour);
 
-        if (!current) {
-          throw this.notFound();
-        }
+      const current = await repository.findOne({
+        where: { id },
+        lock: {
+          mode: "pessimistic_write",
+        },
+      });
 
-        repository.merge(current, input);
+      if (!current) {
+        throw this.notFound();
+      }
 
-        this.validateInterval(
-          current.opensAt.slice(0, 5),
-          current.closesAt.slice(0, 5),
-        );
+      repository.merge(current, input);
 
-        const saved = await repository.save(current);
+      this.validateInterval(
+        current.opensAt.slice(0, 5),
+        current.closesAt.slice(0, 5),
+      );
 
-        return this.toResponse(saved);
-      },
-    );
+      const saved = await repository.save(current);
+
+      return this.toResponse(saved);
+    });
   }
 }
 
-export const businessHoursService =
-  new BusinessHoursManagementService();
+export const businessHoursService = new BusinessHoursManagementService();

@@ -7,6 +7,8 @@ import type {
   UpdateServiceInput,
 } from "../validators/service.schema.js";
 
+import { acquireSchedulingLock } from "../utils/scheduling-lock.js";
+
 export class ServiceManagementService {
   private get repository() {
     return AppDataSource.getRepository(Service);
@@ -66,36 +68,55 @@ export class ServiceManagementService {
     return service;
   }
 
-  async create(
-    input: CreateServiceInput,
-  ): Promise<Service> {
-    const service = this.repository.create({
-      name: input.name,
-      description: input.description ?? null,
-      durationMinutes: input.durationMinutes,
-      price: input.price,
-      isActive: true,
-    });
+  async create(input: CreateServiceInput): Promise<Service> {
+    return AppDataSource.transaction("READ COMMITTED", async (manager) => {
+      await acquireSchedulingLock(manager);
 
-    return this.repository.save(service);
+      const repository = manager.getRepository(Service);
+
+      const service = repository.create({
+        name: input.name,
+        description: input.description ?? null,
+        durationMinutes: input.durationMinutes,
+        price: input.price,
+        isActive: true,
+      });
+
+      return repository.save(service);
+    });
   }
 
-  async update(
-    id: string,
-    input: UpdateServiceInput,
-  ): Promise<Service> {
-    const result = await this.repository.update(
-      { id },
-      input,
-    );
+  async update(id: string, input: UpdateServiceInput): Promise<Service> {
+    return AppDataSource.transaction("READ COMMITTED", async (manager) => {
+      await acquireSchedulingLock(manager);
 
-    if (result.affected === 0) {
-      throw this.serviceNotFound();
-    }
+      const repository = manager.getRepository(Service);
 
-    return this.findById(id);
+      const result = await repository.update({ id }, input);
+
+      if (result.affected === 0) {
+        throw new AppError(
+          404,
+          "SERVICE_NOT_FOUND",
+          "The requested service does not exist.",
+        );
+      }
+
+      const service = await repository.findOneBy({
+        id,
+      });
+
+      if (!service) {
+        throw new AppError(
+          404,
+          "SERVICE_NOT_FOUND",
+          "The requested service does not exist.",
+        );
+      }
+
+      return service;
+    });
   }
 }
 
-export const serviceManagementService =
-  new ServiceManagementService();
+export const serviceManagementService = new ServiceManagementService();

@@ -7,6 +7,8 @@ import type {
   UpdateBlockedPeriodInput,
 } from "../validators/blocked-period.schema.js";
 
+import { acquireSchedulingLock } from "../utils/scheduling-lock.js";
+
 export class BlockedPeriodManagementService {
   private get repository() {
     return AppDataSource.getRepository(BlockedPeriod);
@@ -62,22 +64,30 @@ export class BlockedPeriodManagementService {
   async create(input: CreateBlockedPeriodInput): Promise<BlockedPeriod> {
     this.validateInterval(input.startsAt, input.endsAt);
 
-    const blockedPeriod = this.repository.create({
-      title: input.title,
-      description: input.description ?? null,
-      startsAt: input.startsAt,
-      endsAt: input.endsAt,
-      isActive: true,
-    });
+    return AppDataSource.transaction("READ COMMITTED", async (manager) => {
+      await acquireSchedulingLock(manager);
 
-    return this.repository.save(blockedPeriod);
+      const repository = manager.getRepository(BlockedPeriod);
+
+      const blockedPeriod = repository.create({
+        title: input.title,
+        description: input.description ?? null,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        isActive: true,
+      });
+
+      return repository.save(blockedPeriod);
+    });
   }
 
   async update(
     id: string,
     input: UpdateBlockedPeriodInput,
   ): Promise<BlockedPeriod> {
-    return AppDataSource.transaction(async (manager) => {
+    return AppDataSource.transaction("READ COMMITTED", async (manager) => {
+      await acquireSchedulingLock(manager);
+
       const repository = manager.getRepository(BlockedPeriod);
 
       const current = await repository.findOne({

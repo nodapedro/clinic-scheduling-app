@@ -30,6 +30,8 @@ import { blockedPeriodRouter } from "./routes/blocked-period.routes.js";
 
 import { availabilityRouter } from "./routes/availability.routes.js";
 
+import { appointmentRouter } from "./routes/appointment.routes.js";
+
 export function createApp(): Express {
   const app = express();
 
@@ -102,6 +104,10 @@ export function createApp(): Express {
   app.use("/api/admin/blocked-periods", blockedPeriodRouter);
 
   app.use("/api/availability", availabilityRouter);
+
+  app.use("/api/availability", availabilityRouter);
+
+  app.use("/api/appointments", appointmentRouter);
 
   app.use(notFoundMiddleware);
 
