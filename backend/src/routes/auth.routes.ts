@@ -1,5 +1,7 @@
 import { Router } from "express";
 
+import { requireAuth } from "../middlewares/auth.middleware.js";
+
 import {
   register,
   login,
@@ -44,10 +46,12 @@ authRouter.post(
 
 authRouter.post(
   "/logout",
+  requireAuth,
   logout,
 );
 
 authRouter.get(
   "/me",
+  requireAuth,
   getCurrentUser,
 );

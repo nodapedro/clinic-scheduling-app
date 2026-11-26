@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 
-import { AppError } from "../errors/app-error.js";
 import { authService } from "../services/auth.service.js";
+import type { PublicUser } from "../types/auth.types.js";
 
 import type {
   RegisterInput,
@@ -50,14 +50,6 @@ export const logout: RequestHandler = async (
   request,
   response,
 ) => {
-  if (!request.session.user) {
-    throw new AppError(
-      401,
-      "UNAUTHORIZED",
-      "Authentication is required.",
-    );
-  }
-
   await destroySession(request);
 
   clearSessionCookie(response);
@@ -65,22 +57,11 @@ export const logout: RequestHandler = async (
   response.status(204).end();
 };
 
-export const getCurrentUser: RequestHandler = async (
-  request,
+export const getCurrentUser: RequestHandler = (
+  _request,
   response,
 ) => {
-  const userId = request.session.user?.id;
-
-  if (!userId) {
-    throw new AppError(
-      401,
-      "UNAUTHORIZED",
-      "Authentication is required.",
-    );
-  }
-
-  const user =
-    await authService.getAuthenticatedUser(userId);
+  const user = response.locals.user as PublicUser;
 
   response.status(200).json({
     user,
