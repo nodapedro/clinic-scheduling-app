@@ -1,0 +1,25 @@
+<main class="page-container stack playground">
+  <h1>Componentes de interface</h1><p>Ambiente de desenvolvimento — exemplos sem dados reais.</p>
+  <app-card><div class="stack"><h2>Botões</h2><div class="examples">
+    <button appButton type="button" (click)="toast.show('Operação realizada.', 'success')">Confirmar</button>
+    <button appButton type="button" variant="secondary" (click)="toast.show('Ação secundária.')">Voltar</button>
+    <button appButton type="button" variant="danger" (click)="confirmation.open()">Cancelar</button>
+    <button appButton type="button" [disabled]="true">Indisponível</button>
+    <button appButton type="button" [loading]="true">Salvando…</button>
+    <button appIconButton type="button" label="Fechar mensagem" (click)="toast.dismiss()"><span aria-hidden="true">×</span></button>
+  </div></div></app-card>
+  <app-card><div class="stack"><h2>Formulário</h2>
+    <app-form-field #field="formField" controlId="demo-email" label="E-mail" [error]="emailError" [required]="true">
+      <input appFieldControl type="email" autocomplete="email" [controlId]="field.controlId()" [descriptionIds]="field.descriptionIds()" [invalid]="!!emailError" [formControl]="email" required />
+    </app-form-field>
+    <button appButton type="button" (click)="email.markAsTouched()">Validar campo</button>
+  </div></app-card>
+  <app-card><div class="stack"><h2>Status</h2><div class="examples"><app-status-badge status="PENDING" /><app-status-badge status="CONFIRMED" /><app-status-badge status="COMPLETED" /><app-status-badge status="CANCELLED" /></div></div></app-card>
+  <app-card variant="outlined"><h2>Card com borda</h2><p>Registro individual.</p></app-card>
+  <button appActionCard type="button" (click)="confirmation.open()"><span class="text-caption">Se interessou?</span><span class="action-title">Abrir confirmação</span></button>
+  <app-card><app-tabs tabsId="demo-history" label="Histórico"><ng-template appTab label="Concluídos"><p>Atendimentos concluídos.</p></ng-template><ng-template appTab label="Cancelados"><p>Atendimentos cancelados.</p></ng-template></app-tabs></app-card>
+  <app-card><app-empty-state title="Nenhum agendamento" description="Seus agendamentos aparecerão aqui." /><app-loading-indicator /></app-card>
+  <app-card><button appButton type="button" variant="secondary" (click)="toast.show('Não foi possível concluir a operação.', 'error')">Simular erro</button></app-card>
+  <app-dialog #confirmation dialogId="demo-confirmation" title="Cancelar agendamento?"><p>Exemplo de confirmação. Nenhum dado será alterado.</p><button dialogActions appButton type="button" variant="danger" (click)="confirmation.close(); toast.show('Cancelamento simulado.', 'success')">Confirmar cancelamento</button></app-dialog>
+  <app-toast />
+</main>

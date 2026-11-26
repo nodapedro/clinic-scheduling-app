@@ -1,0 +1,83 @@
+// Native controls styled by shared Angular directives.
+.ui-button, .ui-icon-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-block-size: var(--control-height-standard); min-inline-size: 0;
+  border: 1px solid transparent; border-radius: var(--radius-md); padding: var(--space-2) var(--space-4);
+  font-weight: var(--font-weight-medium); background: var(--color-primary); color: var(--color-text);
+  text-align: center; overflow-wrap: anywhere;
+  --button-hover-background: var(--color-primary-hover);
+  --button-pressed-background: var(--color-primary-pressed);
+  touch-action: manipulation;
+  transition: transform 120ms ease-out, background-color 120ms ease-out;
+}
+.ui-button[data-size="compact"], .ui-icon-button { min-block-size: var(--control-height-compact); }
+.ui-button[data-variant="secondary"] {
+  background: var(--color-background); border-color: transparent;
+  --button-hover-background: color-mix(in srgb, var(--color-background) 85%, var(--color-primary));
+  --button-pressed-background: color-mix(in srgb, var(--color-background) 70%, var(--color-primary));
+}
+.ui-button[data-variant="danger"] {
+  background: var(--color-status-cancelled-background); color: var(--color-danger); border-color: transparent;
+  --button-hover-background: color-mix(in srgb, var(--color-status-cancelled-background) 94%, var(--color-danger));
+  --button-pressed-background: color-mix(in srgb, var(--color-status-cancelled-background) 88%, var(--color-danger));
+}
+.ui-icon-button {
+  min-inline-size: var(--control-height-compact); padding: var(--space-2); background: var(--color-surface); border-color: transparent;
+  --button-hover-background: color-mix(in srgb, var(--color-surface) 80%, var(--color-primary));
+  --button-pressed-background: color-mix(in srgb, var(--color-surface) 60%, var(--color-primary));
+}
+@media (hover: hover) {
+  .ui-button:not(:disabled):hover, .ui-icon-button:not(:disabled):hover {
+    background-color: var(--button-hover-background);
+  }
+}
+.ui-button:not(:disabled):active, .ui-icon-button:not(:disabled):active {
+  transform: scale(0.98);
+  background-color: var(--button-pressed-background);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-button, .ui-icon-button { transition: none; }
+  .ui-button:not(:disabled):active, .ui-icon-button:not(:disabled):active { transform: none; }
+}
+.ui-button:disabled, .ui-icon-button:disabled { background: var(--color-disabled-background); color: var(--color-disabled-text); border-color: transparent; }
+.ui-button[aria-busy="true"]::before { content: ''; inline-size: 1em; block-size: 1em; flex: none; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: ui-spin 0.8s linear infinite; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ui-button[aria-busy="true"]::before { animation: none; } }
+.ui-field-control { inline-size: 100%; min-inline-size: 0; min-block-size: var(--control-height-standard); padding: var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); background: var(--color-background); color: var(--color-text); }
+.ui-field-control[aria-invalid="true"] { border-color: var(--color-danger); }
+.ui-field-control::placeholder { color: var(--color-text-muted); }
+.ui-field-control:disabled { background: var(--color-disabled-background); color: var(--color-disabled-text); }
+
+// Projected controls belong to the caller's Angular view, so these selectors
+// must remain global and explicitly scoped to app-form-field.
+app-form-field .ui-field-control {
+  display: block;
+  padding-block: 1.25rem 0.375rem;
+}
+app-form-field textarea.ui-field-control { min-block-size: 6rem; }
+app-form-field .ui-field-control:focus:not([aria-invalid="true"]) {
+  border-color: var(--color-selection);
+}
+app-form-field .ui-field-control:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+app-form-field .ui-field-control[aria-invalid="true"] { border-color: var(--color-danger); }
+app-form-field .ui-field-control[aria-invalid="true"]:focus-visible { outline-color: var(--color-danger); }
+app-form-field .field:has(input.ui-field-control:placeholder-shown):not(:focus-within) label {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-regular);
+}
+app-form-field .field:has(input.ui-field-control:placeholder-shown):not(:focus-within):not(.invalid) label {
+  color: var(--color-text-muted);
+}
+app-form-field .field:has(input.ui-field-control:placeholder-shown):not(:focus-within) input.ui-field-control {
+  padding-block: var(--space-3);
+}
+@media (forced-colors: active) {
+  .ui-field-control { border-color: ButtonText; }
+  app-form-field .ui-field-control:focus-visible { outline-color: Highlight; }
+}

@@ -1,0 +1,39 @@
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  inline-size: 100%;
+  min-block-size: 5.75rem;
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-text);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease-out, background-color 120ms ease-out;
+}
+.content { display: grid; gap: var(--space-1); min-inline-size: 0; overflow-wrap: anywhere; }
+.direction { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; flex: none; }
+// Temporary CSS chevron until the original Figma SVG can be downloaded.
+.direction::after { content: ''; inline-size: 0.65rem; block-size: 0.65rem; border-block-start: 2px solid currentColor; border-inline-end: 2px solid currentColor; transform: rotate(45deg); }
+@media (hover: hover) {
+  :host(:not(:disabled):hover) { background-color: var(--color-primary-hover); }
+}
+:host(:not(:disabled):active) {
+  transform: scale(0.98);
+  background-color: var(--color-primary-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  :host { transition: none; }
+  :host(:not(:disabled):active) { transform: none; }
+}
+:host(:disabled) { cursor: not-allowed; background: var(--color-disabled-background); color: var(--color-disabled-text); }
+:host(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+@media (forced-colors: active) {
+  :host { border: 1px solid ButtonText; }
+  :host(:focus-visible) { outline-color: Highlight; }
+}

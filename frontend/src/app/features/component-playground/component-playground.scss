@@ -1,0 +1,4 @@
+.playground { padding-block: var(--space-6); }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+.action-title { font-size: var(--font-size-h2, 1.5rem); font-weight: var(--font-weight-medium); }

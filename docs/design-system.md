@@ -464,3 +464,48 @@ Additional implementation decisions: `--color-text-muted: #686060` for readable 
 Spacing and typography use rem units, preserving user font-size preferences. Breakpoints are Sass constants (768px and 1024px); page gutters are 16/24/32px at default root size. Maximum content width is 90rem. Shared utilities are `.page-container`, `.stack` (optional `--stack-gap`), `.text-display`, `.text-muted`, `.text-caption`, and `.visually-hidden`. The temporary foundation pages exercise basic layout and typography; final screens and component states remain future milestones. Reduced motion is a policy for future component transitions; no global animation override is introduced.
 
 Validation: run `npm run build`, `npm test -- --watch=false`, and inspect the home and not-found pages at 320, 402, 768, 1024 and 1440px. Verify computed Inter font and successful local font requests, keyboard focus on the return link, no overflow and no external font requests. M5.2 is not complete until local validation and commit.
+
+## 16. M5.3 shared components
+
+Shared primitives are standalone Angular directives/components under `frontend/src/app/shared/components/`. Native buttons use `appButton` (primary/secondary/danger, compact/standard, disabled/loading) or `appIconButton` (required accessible label). Always specify `type`; loading disables native activation. `appFormField` projects native controls with `appFieldControl`; use a unique `controlId` and bind `descriptionIds` and `invalid` from the wrapper, preserving Reactive Forms. Required native validation attributes remain the caller's responsibility. Card variants are surface, outlined and action; action cards are visual surfaces, not interactive controls. StatusBadge uses the four backend appointment status strings. Tabs use projected `ng-template appTab` panels, a unique `tabsId`, and automatic keyboard selection (arrows/Home/End). Dialog uses native showModal/close and restores focus on close; the caller owns confirmation and mutations. ToastService holds a single dismissible message, without automatic timeout; mount one Toast per active shell. EmptyState projects optional actions and icons. LoadingIndicator provides a visible status and reduced-motion behavior.
+
+Global native control styles are in `_components.scss`. The dev-only route `/dev/components` demonstrates all primitives; `canMatch` rejects the route in production mode. The playground uses a text close symbol rather than introducing a new icon library; actual Figma SVG assets are deferred to the navigation/feature work. No new dependencies are required. Test the native dialog, focus restoration, tabs keyboard behavior, labels and live announcements in a real browser in addition to the unit suite. The playground is not a customer-facing page.
+
+## 17. M5.3 visual refinements
+
+- Snackbar: compact 44px minimum close target, transparent borderless close button with a small inline decorative X, radius-sm, natural wrapping for long messages. No automatic timeout. The existing semantic background and live regions remain.
+- Tabs: adjacent segments of one uninterrupted 3px underline, with the selected segment using the contrast-safe control border color. Keyboard behavior is unchanged.
+- Form fields: floating accessible label inside the control; empty unfocused text controls show the label at the normal text position, focused or populated controls reserve a compact label above the value. Select controls and invalid fields retain the compact label. Optional hint is hidden when an error is displayed; aria-describedby references only visible descriptions. The playground email omits redundant guidance. Use native required attributes and Reactive Forms as before.
+- These changes normalize the original Figma patterns; no new dependencies are required. Validate at narrow widths and with keyboard navigation in a real browser.
+
+## 18. M5.3 lightweight visual refinement
+
+The user provided the Bentolio community template as the original aesthetic inspiration: https://www.figma.com/design/p3PitAq6lDTmXAtbBYx2tt/ (frame 0:3). Its 20px rounded, borderless pastel panels and 24px internal spacing reinforce a surface-first aesthetic. Preserve the clinic's palette and Inter font, not the portfolio's content or Gilroy font.
+
+- Buttons and icon buttons use filled surfaces without dark borders. Hover feedback is a soft color change rather than a dark inset outline. Danger actions use the existing pastel red semantic background and accessible red text. Dialogs are rounded, borderless surfaces. Keep keyboard focus indicators.
+- Form fields use a restrained warm boundary (#A27670, approximately 3.04:1 against the pink surface and 3.52:1 against the input background), rather than a heavy outline. The empty unfocused label is vertically centered, including when invalid; focused or filled controls use the compact upper label. Text controls reserve space for the label without increasing the standard minimum height. The error message stays below the control. Selects and textareas keep the compact label. Scope projected-control selectors globally to app-form-field so Angular view encapsulation cannot interfere with matching projected nodes. The focused border and inset outline form one visible stroke; invalid focus uses the semantic danger color. Forced-colors support remains.
+- Snackbars retain compact height and transparent close buttons, with 18px decorative inline outline icons for success, information and error. Background and border are semantic pastel colors, not a generic dark border. Live regions convey the message independently of the icons. Icons are locally authored SVGs for this component, not an external library or exact exports from Figma.
+- The tabs refinement from section 17 remains unchanged. Validate empty/focused/filled/invalid controls, long messages, keyboard focus and narrow layouts in the browser. No new dependencies.
+
+
+## 19. M5.3 borderless form fields
+
+User-approved direction: normal form controls use a transparent border (retained for stable geometry), relying on the light background against the surrounding pink surface. Pointer focus uses a soft selection border; keyboard focus retains a visible inset focus outline. Invalid fields retain the semantic danger border and error message. Forced-colors mode restores an explicit control boundary. Floating-label positioning and behavior remain unchanged. Pastel surface differences alone do not meet the 3:1 non-text contrast threshold; verify control recognition and accessibility in the final layouts rather than claiming WCAG conformance.
+
+
+### Interactive action cards
+
+Use the standalone `ActionCard` component on a native `button[appActionCard]` for an action or `a[appActionCard]` with `href` or Angular `routerLink` for navigation. Import `RouterLink` in the consuming component when needed. Project text or other non-interactive phrasing content only; do not nest interactive controls. The entire surface is interactive. The original mobile booking CTA (Figma node 7:79) uses a right-aligned 32 px `navigate_next` icon. A temporary decorative CSS chevron occupies the same slot because the original SVG could not be downloaded in the current environment. Replace it with the original local asset when available. Existing `Card` variants remain compatible but are non-interactive surfaces.
+
+Tabs retain their existing roving tabindex and keyboard focus styling without changes: Tab enters the selected tab and then its visible panel; Left/Right and Home/End select tabs. The continuous selection underline and original keyboard focus indicator are preserved.
+
+
+### Shared press feedback
+
+ActionCard, Button (all variants and sizes), and IconButton use the same lightweight press interaction: a 120 ms ease-out transition for transform and background color, a subtle surface-specific hover color on hover-capable devices, and a scale of 0.98 with a stronger surface color change while pressed. Releasing returns to the resting or hover state. Native :active handles pointer/touch activation without JavaScript; disabled and loading buttons do not receive press feedback. Reduced-motion preferences suppress scaling and transitions while retaining immediate color feedback. Keyboard focus outlines, native tap feedback, forced-colors behavior, and native button/link semantics remain intact. No animation is applied to informational cards, tabs, or form fields. No extra dependencies.
+
+Validate with mouse press/release, touchscreen press/release, keyboard activation, disabled/loading states, and emulated reduced motion. Browser-native link navigation may replace the page before the release transition finishes.
+
+### Primary surface interaction colors
+
+Primary buttons and interactive action cards share `--color-primary-hover: #f28f83` and `--color-primary-pressed: #eb7e71`, while their resting color remains `#f8afa6`. These stronger coral shades make the interaction more apparent than the previous mixes. Secondary, danger and icon-button interaction colors are unchanged. The existing scale, transition timing, focus indicators, disabled/loading behavior and reduced-motion handling are preserved.

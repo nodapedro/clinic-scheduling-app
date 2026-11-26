@@ -1,0 +1,3 @@
+:host { display: block; min-inline-size: 0; padding: var(--space-6); border-radius: var(--radius-lg); background: var(--color-surface); }
+:host([data-variant="outlined"]) { background: var(--color-background); border: 2px solid var(--color-primary); }
+:host([data-variant="action"]) { background: var(--color-primary); }

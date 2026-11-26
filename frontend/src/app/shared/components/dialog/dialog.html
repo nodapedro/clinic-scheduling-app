@@ -1,0 +1,7 @@
+<dialog #nativeDialog [attr.aria-labelledby]="dialogId() + '-title'" (close)="onClosed()">
+  <div class="content">
+    <h2 [id]="dialogId() + '-title'">{{ title() }}</h2>
+    <ng-content />
+    <div class="actions"><ng-content select="[dialogActions]" /><button appButton variant="secondary" type="button" (click)="close()" autofocus>Fechar</button></div>
+  </div>
+</dialog>
