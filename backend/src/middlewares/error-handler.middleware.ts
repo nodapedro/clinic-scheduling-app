@@ -29,6 +29,17 @@ function normalizeError(error: unknown): AppError {
     }
 
     if (
+      databaseError.code === "23P01" &&
+      databaseError.constraint === "EXCL_business_hours_no_overlap"
+    ) {
+      return new AppError(
+        409,
+        "BUSINESS_HOURS_CONFLICT",
+        "The business hours overlap an existing active period.",
+      );
+    }
+
+    if (
       databaseError.code === "23505" &&
       databaseError.constraint === "UQ_user_accounts_email"
     ) {

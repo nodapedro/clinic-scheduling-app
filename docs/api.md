@@ -63,10 +63,10 @@ registration or login request.
 
 ## User Roles
 
-| Role | Description |
-| --- | --- |
+| Role     | Description                |
+| -------- | -------------------------- |
 | CUSTOMER | Registered clinic customer |
-| ADMIN | Clinic administrator |
+| ADMIN    | Clinic administrator       |
 
 Public registration always creates a CUSTOMER account.
 
@@ -75,21 +75,25 @@ restricted command-line interface.
 
 ## Endpoints
 
-| Method | Path | Authentication | CSRF |
-| --- | --- | --- | --- |
-| GET | /api/health | No | No |
-| GET | /api/ready | No | No |
-| GET | /api/security/csrf-token | No | No |
-| POST | /api/auth/register | No | Yes |
-| POST | /api/auth/login | No | Yes |
-| GET | /api/auth/me | Yes | No |
-| POST | /api/auth/logout | Yes | Yes |
-| GET | /api/services | No | No |
-| GET | /api/services/:id | No | No |
-| GET | /api/admin/services | ADMIN | No |
-| GET | /api/admin/services/:id | ADMIN | No |
-| POST | /api/admin/services | ADMIN | Yes |
-| PATCH | /api/admin/services/:id | ADMIN | Yes |
+| Method | Path                          | Authentication | CSRF |
+| ------ | ----------------------------- | -------------- | ---- |
+| GET    | /api/health                   | No             | No   |
+| GET    | /api/ready                    | No             | No   |
+| GET    | /api/security/csrf-token      | No             | No   |
+| POST   | /api/auth/register            | No             | Yes  |
+| POST   | /api/auth/login               | No             | Yes  |
+| GET    | /api/auth/me                  | Yes            | No   |
+| POST   | /api/auth/logout              | Yes            | Yes  |
+| GET    | /api/services                 | No             | No   |
+| GET    | /api/services/:id             | No             | No   |
+| GET    | /api/admin/services           | ADMIN          | No   |
+| GET    | /api/admin/services/:id       | ADMIN          | No   |
+| POST   | /api/admin/services           | ADMIN          | Yes  |
+| PATCH  | /api/admin/services/:id       | ADMIN          | Yes  |
+| GET    | /api/admin/business-hours     | ADMIN          | No   |
+| GET    | /api/admin/business-hours/:id | ADMIN          | No   |
+| POST   | /api/admin/business-hours     | ADMIN          | Yes  |
+| PATCH  | /api/admin/business-hours/:id | ADMIN          | Yes  |
 
 ## Health Check
 
@@ -323,34 +327,36 @@ directly to end users.
 
 ## Common Error Codes
 
-| HTTP Status | Error Code |
-| --- | --- |
-| 400 | VALIDATION_ERROR |
-| 400 | INVALID_JSON |
-| 400 | INVALID_REQUEST |
-| 401 | INVALID_CREDENTIALS |
-| 401 | UNAUTHORIZED |
-| 401 | SESSION_EXPIRED |
-| 403 | FORBIDDEN |
-| 403 | INVALID_CSRF_TOKEN |
-| 404 | ROUTE_NOT_FOUND |
-| 404 | SERVICE_NOT_FOUND |
-| 409 | EMAIL_ALREADY_EXISTS |
-| 409 | DUPLICATE_RESOURCE |
-| 413 | PAYLOAD_TOO_LARGE |
-| 415 | UNSUPPORTED_ENCODING |
-| 429 | RATE_LIMIT_EXCEEDED |
-| 429 | AUTH_RATE_LIMIT_EXCEEDED |
-| 429 | CSRF_RATE_LIMIT_EXCEEDED |
-| 500 | INTERNAL_SERVER_ERROR |
+| HTTP Status | Error Code               |
+| ----------- | ------------------------ |
+| 400         | VALIDATION_ERROR         |
+| 400         | INVALID_JSON             |
+| 400         | INVALID_REQUEST          |
+| 401         | INVALID_CREDENTIALS      |
+| 401         | UNAUTHORIZED             |
+| 401         | SESSION_EXPIRED          |
+| 403         | FORBIDDEN                |
+| 403         | INVALID_CSRF_TOKEN       |
+| 404         | ROUTE_NOT_FOUND          |
+| 404         | SERVICE_NOT_FOUND        |
+| 404         | BUSINESS_HOURS_NOT_FOUND |
+| 409         | BUSINESS_HOURS_CONFLICT  |
+| 409         | EMAIL_ALREADY_EXISTS     |
+| 409         | DUPLICATE_RESOURCE       |
+| 413         | PAYLOAD_TOO_LARGE        |
+| 415         | UNSUPPORTED_ENCODING     |
+| 429         | RATE_LIMIT_EXCEEDED      |
+| 429         | AUTH_RATE_LIMIT_EXCEEDED |
+| 429         | CSRF_RATE_LIMIT_EXCEEDED |
+| 500         | INTERNAL_SERVER_ERROR    |
 
 ## Rate Limiting
 
-| Scope | Limit | Window |
-| --- | --- | --- |
-| General API | 300 requests per IP | 15 minutes |
-| Registration and login combined | 10 requests per IP | 15 minutes |
-| Security endpoints | 30 requests per IP | 15 minutes |
+| Scope                           | Limit               | Window     |
+| ------------------------------- | ------------------- | ---------- |
+| General API                     | 300 requests per IP | 15 minutes |
+| Registration and login combined | 10 requests per IP  | 15 minutes |
+| Security endpoints              | 30 requests per IP  | 15 minutes |
 
 Health and readiness endpoints are excluded
 from general API rate limiting.
@@ -379,16 +385,16 @@ and assumes a single backend instance.
 
 Services contain the following properties:
 
-| Field | Type | Description |
-| --- | --- | --- |
-| id | UUID | Service identifier |
-| name | string | Service name |
-| description | string or null | Optional description |
-| durationMinutes | integer | Appointment duration |
-| price | string | Decimal monetary value |
-| isActive | boolean | Whether the service is active in the catalog |
-| createdAt | ISO 8601 timestamp | Creation time |
-| updatedAt | ISO 8601 timestamp | Last update time |
+| Field           | Type               | Description                                  |
+| --------------- | ------------------ | -------------------------------------------- |
+| id              | UUID               | Service identifier                           |
+| name            | string             | Service name                                 |
+| description     | string or null     | Optional description                         |
+| durationMinutes | integer            | Appointment duration                         |
+| price           | string             | Decimal monetary value                       |
+| isActive        | boolean            | Whether the service is active in the catalog |
+| createdAt       | ISO 8601 timestamp | Creation time                                |
+| updatedAt       | ISO 8601 timestamp | Last update time                             |
 
 Prices are represented as decimal strings with two decimal places. All timestamps are serialized as ISO 8601 strings.
 
@@ -413,14 +419,14 @@ Single-resource endpoints return a service object wrapped in a `service` propert
 
 Collection endpoints return an array wrapped in a `services` property. An empty collection returns an empty array.
 
-| Method | Path | Success Status | Response Shape |
-| --- | --- | --- | --- |
-| GET | /api/services | 200 | `{ services: Service[] }` |
-| GET | /api/services/:id | 200 | `{ service: Service }` |
-| GET | /api/admin/services | 200 | `{ services: Service[] }` |
-| GET | /api/admin/services/:id | 200 | `{ service: Service }` |
-| POST | /api/admin/services | 201 | `{ service: Service }` |
-| PATCH | /api/admin/services/:id | 200 | `{ service: Service }` |
+| Method | Path                    | Success Status | Response Shape            |
+| ------ | ----------------------- | -------------- | ------------------------- |
+| GET    | /api/services           | 200            | `{ services: Service[] }` |
+| GET    | /api/services/:id       | 200            | `{ service: Service }`    |
+| GET    | /api/admin/services     | 200            | `{ services: Service[] }` |
+| GET    | /api/admin/services/:id | 200            | `{ service: Service }`    |
+| POST   | /api/admin/services     | 201            | `{ service: Service }`    |
+| PATCH  | /api/admin/services/:id | 200            | `{ service: Service }`    |
 
 All `:id` path parameters must be valid UUIDs.
 
@@ -566,26 +572,267 @@ existing appointment snapshots. These appointment lifecycle rules will be verifi
 
 ### Service Errors
 
-| HTTP Status | Error Code |
-| --- | --- |
-| 400 | VALIDATION_ERROR |
-| 401 | UNAUTHORIZED |
-| 403 | FORBIDDEN |
-| 403 | INVALID_CSRF_TOKEN |
-| 404 | SERVICE_NOT_FOUND |
+| HTTP Status | Error Code         |
+| ----------- | ------------------ |
+| 400         | VALIDATION_ERROR   |
+| 401         | UNAUTHORIZED       |
+| 403         | FORBIDDEN          |
+| 403         | INVALID_CSRF_TOKEN |
+| 404         | SERVICE_NOT_FOUND  |
 
 #### Field-Level Validation Codes
 
 These codes appear in `error.details` when the top-level error code is `VALIDATION_ERROR`.
 
-| Field | Error Code |
-| --- | --- |
-| name | NAME_TOO_SHORT |
-| name | NAME_TOO_LONG |
-| description | DESCRIPTION_TOO_LONG |
-| durationMinutes | INVALID_DURATION |
-| price | INVALID_PRICE |
-| id | INVALID_UUID |
-| body | EMPTY_UPDATE |
+| Field           | Error Code           |
+| --------------- | -------------------- |
+| name            | NAME_TOO_SHORT       |
+| name            | NAME_TOO_LONG        |
+| description     | DESCRIPTION_TOO_LONG |
+| durationMinutes | INVALID_DURATION     |
+| price           | INVALID_PRICE        |
+| id              | INVALID_UUID         |
+| body            | EMPTY_UPDATE         |
 
 This list is not exhaustive. Generic validation codes may also be returned for missing fields, invalid types, or unknown properties.
+
+## Business Hours Management
+
+Business hours define the clinic's recurring weekly
+operating schedule.
+
+All business hours endpoints require an authenticated
+ADMIN account.
+
+### Business Hours Representation
+
+| Field     | Type               | Description                        |
+| --------- | ------------------ | ---------------------------------- |
+| id        | UUID               | Business hours identifier          |
+| weekday   | integer            | Day of the week, from 0 to 6       |
+| opensAt   | string             | Local opening time in HH:mm format |
+| closesAt  | string             | Local closing time in HH:mm format |
+| isActive  | boolean            | Whether the period is active       |
+| createdAt | ISO 8601 timestamp | Creation time                      |
+| updatedAt | ISO 8601 timestamp | Last update time                   |
+
+Example response:
+
+```json
+{
+  "businessHours": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "weekday": 1,
+    "opensAt": "08:00",
+    "closesAt": "12:00",
+    "isActive": true,
+    "createdAt": "2026-11-26T10:00:00.000Z",
+    "updatedAt": "2026-11-26T10:00:00.000Z"
+  }
+}
+```
+
+### Weekday Representation
+
+| Value | Day       |
+| ----- | --------- |
+| 0     | Sunday    |
+| 1     | Monday    |
+| 2     | Tuesday   |
+| 3     | Wednesday |
+| 4     | Thursday  |
+| 5     | Friday    |
+| 6     | Saturday  |
+
+### Time Representation
+
+Business hours are interpreted as local wall-clock
+times in the America/Sao_Paulo timezone.
+
+Opening and closing times use the HH:mm format.
+
+Seconds, timezone offsets, and overnight periods
+are not supported by the API.
+
+Valid times range from 00:00 to 23:59.
+
+### List Business Hours
+
+GET /api/admin/business-hours
+
+Returns all active and inactive periods ordered by
+weekday, opening time, and identifier.
+
+Success status: 200 OK.
+
+Response format:
+
+```json
+{
+  "businessHours": []
+}
+```
+
+### Business Hours Details
+
+GET /api/admin/business-hours/:id
+
+Returns the specified business hours period,
+regardless of its active status.
+
+Success status: 200 OK.
+
+Nonexistent periods return HTTP 404 with the
+BUSINESS_HOURS_NOT_FOUND error code.
+
+### Create Business Hours
+
+POST /api/admin/business-hours
+
+Requires a valid CSRF token.
+
+Request body:
+
+```json
+{
+  "weekday": 1,
+  "opensAt": "08:00",
+  "closesAt": "12:00"
+}
+```
+
+Validation rules:
+
+- Weekday must be an integer between 0 and 6.
+- Opening and closing times must use HH:mm format.
+- Closing time must be later than opening time.
+- Unknown properties are rejected.
+- New periods are active by default.
+- Active periods must not overlap on the same weekday.
+
+Success status: 201 Created.
+
+The response contains the created period wrapped
+in a businessHours property.
+
+### Update Business Hours
+
+PATCH /api/admin/business-hours/:id
+
+Requires a valid CSRF token.
+
+Supports partial updates of weekday, opensAt,
+closesAt, and isActive.
+
+At least one property must be provided.
+
+Example:
+
+```json
+{
+  "closesAt": "13:00"
+}
+```
+
+To deactivate a period:
+
+```json
+{
+  "isActive": false
+}
+```
+
+To reactivate a period:
+
+```json
+{
+  "isActive": true
+}
+```
+
+The complete resulting interval is validated
+against the persisted values.
+
+Success status: 200 OK.
+
+The response contains the updated period wrapped
+in a businessHours property.
+
+### Response Contracts
+
+| Operation | Status | Response             |
+| --------- | ------ | -------------------- |
+| List      | 200    | businessHours array  |
+| Details   | 200    | businessHours object |
+| Create    | 201    | businessHours object |
+| Update    | 200    | businessHours object |
+
+### Overlap Protection
+
+Multiple periods may exist on the same weekday.
+
+Separated and consecutive periods are allowed.
+
+Active periods must not overlap on the same weekday.
+
+Inactive periods do not participate in overlap
+validation.
+
+Reactivating a period or changing its weekday
+must satisfy the same overlap constraints.
+
+Overlap protection is enforced by a PostgreSQL
+exclusion constraint, including concurrent writes.
+
+Conflicting requests return HTTP 409.
+
+Example:
+
+```json
+{
+  "error": {
+    "code": "BUSINESS_HOURS_CONFLICT",
+    "message": "The business hours overlap an existing active period."
+  }
+}
+```
+
+### Business Hours Lifecycle
+
+Periods can be deactivated and reactivated.
+
+Physical deletion is not exposed through the API.
+
+Future appointment availability calculations must
+consider only active business hours.
+
+Changes to business hours do not automatically
+cancel existing appointments.
+
+Appointment-related rules will be enforced by
+the availability and appointment modules.
+
+### Business Hours Errors
+
+| HTTP Status | Error Code               |
+| ----------- | ------------------------ |
+| 400         | VALIDATION_ERROR         |
+| 401         | UNAUTHORIZED             |
+| 403         | FORBIDDEN                |
+| 403         | INVALID_CSRF_TOKEN       |
+| 404         | BUSINESS_HOURS_NOT_FOUND |
+| 409         | BUSINESS_HOURS_CONFLICT  |
+
+#### Field-Level Validation Codes
+
+| Field    | Error Code                      |
+| -------- | ------------------------------- |
+| id       | INVALID_UUID                    |
+| weekday  | INVALID_WEEKDAY                 |
+| opensAt  | INVALID_TIME                    |
+| closesAt | INVALID_TIME                    |
+| closesAt | INVALID_BUSINESS_HOURS_INTERVAL |
+| body     | EMPTY_UPDATE                    |
+
+These codes are not exhaustive. Generic validation
+codes may also be returned.

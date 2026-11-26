@@ -24,6 +24,8 @@ import {
   adminServiceRouter,
 } from "./routes/service.routes.js";
 
+import { businessHoursRouter } from "./routes/business-hours.routes.js";
+
 export function createApp(): Express {
   const app = express();
 
@@ -90,6 +92,8 @@ export function createApp(): Express {
   app.use("/api/services", publicServiceRouter);
 
   app.use("/api/admin/services", adminServiceRouter);
+
+  app.use("/api/admin/business-hours", businessHoursRouter);
 
   app.use(notFoundMiddleware);
 
