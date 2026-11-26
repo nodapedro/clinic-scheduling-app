@@ -29,7 +29,7 @@ describe('App', () => {
     await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Clinic Scheduling App');
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Clínica de podologia');
   });
 
   it('renders the not-found page for unknown routes', async () => {
@@ -39,6 +39,6 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Página não encontrada');
-    expect(fixture.nativeElement.querySelector('a')?.getAttribute('href')).toBe('/');
+    expect(fixture.nativeElement.querySelector('main section a')?.getAttribute('href')).toBe('/');
   });
 });

@@ -7,5 +7,15 @@
 
 // Temporary foundation pages; remove when feature layouts replace them.
 .foundation-page {
-  padding-block: var(--space-8);
+  padding: var(--panel-padding);
+}
+
+.landing-foundation { display: grid; gap: var(--layout-gap); }
+.foundation-panel { background: var(--color-surface); border-radius: var(--radius-lg); padding: var(--panel-padding); }
+// Reserve the classic scrollbar gutter so opening the modal does not move the page.
+html { scrollbar-gutter: stable; }
+
+// A native modal makes the background inert; also prevent background scrolling.
+html:has(#mobile-navigation[open]) {
+  overflow: hidden;
 }

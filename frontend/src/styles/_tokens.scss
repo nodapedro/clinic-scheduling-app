@@ -38,6 +38,8 @@
   --font-size-body: 1rem;
   --font-size-small: 0.875rem;
   --font-size-caption: 0.75rem;
+  --font-weight-thin: 100;
+  --font-weight-light: 300;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -67,8 +69,9 @@
   --icon-size-sm: 1rem;
   --icon-size-md: 1.5rem;
   --icon-size-lg: 2rem;
-  --header-height-authenticated: 3.75rem;
-  --header-height-public: 5.625rem;
-  --content-max-width: 90rem;
+  --header-height: 3.75rem;
+  --content-max-width: 120rem;
   --page-gutter: var(--space-4);
+  --layout-gap: var(--space-3);
+  --panel-padding: var(--space-6);
 }

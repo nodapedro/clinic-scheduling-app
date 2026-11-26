@@ -114,15 +114,15 @@ Font family: **Inter**. Observed styles include Extra Light Italic (200), Light 
 
 | Role | Size | Weight | Proposed line height |
 |---|---:|---:|---:|
-| Display / institutional hero | 36 px (2.25rem) | 700 | 1.2 |
-| Heading 1 | 28 px (1.75rem) | 600 | 1.25 |
-| Heading 2 | 24 px (1.5rem) | 600 | 1.3 |
-| Heading 3 | 20 px (1.25rem) | 600 | 1.35 |
+| Display / institutional hero | 36 px (2.25rem) | 400 | 1.2 |
+| Heading 1 | 28 px (1.75rem) | 500 | 1.25 |
+| Heading 2 | 24 px (1.5rem) | 500 | 1.3 |
+| Heading 3 | 20 px (1.25rem) | 500 | 1.35 |
 | Body / controls | 16 px (1rem) | 400 | 1.5 |
 | Small / metadata | 14 px (0.875rem) | 400 | 1.5 |
 | Caption | 12 px (0.75rem) | 500 | 1.5 |
 
-The sizes and weights above were agreed in the normalization discussion; line heights are implementation defaults proposed here and must be checked visually. Use rem-based typography, a normal-weight functional interface, medium-weight labels and buttons, semibold headings and bold institutional highlights. Reserve italics principally for promotional content, especially the hero phrase. Do not use light italic text as the default for fields, buttons, dates or prices.
+The sizes and weights above were agreed in the normalization discussion; line heights are implementation defaults proposed here and must be checked visually. Use rem-based typography, a normal-weight functional interface, medium-weight labels and buttons, medium headings and expressive institutional typography (Thin 100, Light 300, Medium 500, Bold 700 and italic selectively). Reserve italics principally for promotional content, especially the hero phrase. Do not use light italic text as the default for fields, buttons, dates or prices.
 
 Host Inter locally (normal and italic, with needed weight coverage). Obtain font files and their license from an authorized distribution during implementation. No external font CDN or runtime network dependency. Use an appropriate system sans-serif fallback. M5.2 uses the Fontsource Inter variable npm package; Angular bundles its font assets locally at build time. Install the package before building.
 
@@ -138,9 +138,9 @@ Base unit: 4 px. Approved values: 4, 8, 12, 16, 24, 32, 40, 48, 64 px. Suggested
 | Related form content | 8–12 px |
 | Between fields | 16 px |
 | Mobile outer padding | 16 px |
-| Between cards | 16 px |
-| Panel padding | 24 px |
-| Section separation | 32 px |
+| Between Bento cards or shell surfaces | 16 px mobile; 24 px tablet/desktop |
+| Layout panel padding | 24 px at all widths |
+| Bento section separation | 16 px mobile; 24 px tablet/desktop |
 | Desktop padding | 24–48 px |
 
 ### 5.2 Radius
@@ -188,8 +188,7 @@ These are reference dimensions, not fixed CSS requirements. The prototype has in
 - Compact buttons: minimum height 44 px.
 - Standard buttons and inputs: minimum height 52 px.
 - Icon buttons: minimum interactive area 44 × 44 px.
-- Authenticated header: 60 px reference height; tiles may retain 60 px visual height where appropriate.
-- Public mobile header: 90 px reference height.
+- All application headers: 60 px minimum height, including public desktop and mobile. The original 90 px public reference is historical.
 - Icon sizes: 16, 24 and 32 px as default tiers; other sizes only when justified by the design.
 - Time-slot buttons: normalize the original 40 px height to a 44 px minimum interactive target where practical.
 - Cards and panels must grow with content; do not clip long service names, validation errors or translated text.
@@ -204,9 +203,9 @@ Use mobile-first CSS, with only two initial breakpoint thresholds (three layout 
 | Tablet | From 768 px | Introduce columns where content benefits |
 | Desktop | From 1024 px | Full navigation and multi-column layouts as appropriate |
 
-Reference mobile width: 402 px. Reference desktop width: 1440 px. Neither is a fixed viewport requirement. Use CSS Grid and Flexbox; use media queries for structural changes, not device-specific hacks. A desktop maximum content width around the 1440 px reference is a reasonable proposed starting point, to be finalized during layout implementation. Auth forms should remain comfortably constrained rather than stretching across the entire desktop.
+Reference mobile width: 402 px. Reference desktop width: 1440 px. Neither is a fixed viewport requirement. Use CSS Grid and Flexbox; use media queries for structural changes, not device-specific hacks. The approved shell is fluid up to 120rem (1920 px at the default root size), including outer gutters. The original 1440 px frame remains a composition reference, not a maximum viewport or a scaling baseline. Auth forms, dialogs and long text keep their own readable width constraints.
 
-Verify narrow mobile widths (e.g. 320/360 px), reference 402 px, tablet 768 px, desktop 1024/1440 px. Avoid horizontal overflow, inaccessible controls, fixed-height clipping, and visual ordering that conflicts with keyboard or reading order.
+Verify narrow mobile widths (e.g. 320/360 px), reference 402 px, tablet 768 px, desktop 1024/1280/1440/1920 px and a wider viewport such as 2560 px. Avoid horizontal overflow, inaccessible controls, fixed-height clipping, and visual ordering that conflicts with keyboard or reading order.
 
 ### Landing page layout
 
@@ -461,7 +460,7 @@ Global styles live in `frontend/src/styles/` and are imported once by `src/style
 
 Additional implementation decisions: `--color-text-muted: #686060` for readable secondary text, `--color-control-border: #8b554e` for meaningful control boundaries, and `--color-focus: #783b35` for a keyboard outline. Pastel `--color-border` is decorative only when it cannot meet contrast requirements. Status foreground/background pairs retain their agreed values. Calculated WCAG contrast ratios: pending 4.72:1, confirmed 4.92:1, completed 5.86:1, cancelled 5.48:1. Control border against surface 4.65:1 and background 5.38:1. Focus against primary 4.72:1 and selection 4.31:1. Disabled example text is 3.50:1; use only for truly disabled controls. These are color calculations, not a full accessibility audit.
 
-Spacing and typography use rem units, preserving user font-size preferences. Breakpoints are Sass constants (768px and 1024px); page gutters are 16/24/32px at default root size. Maximum content width is 90rem. Shared utilities are `.page-container`, `.stack` (optional `--stack-gap`), `.text-display`, `.text-muted`, `.text-caption`, and `.visually-hidden`. The temporary foundation pages exercise basic layout and typography; final screens and component states remain future milestones. Reduced motion is a policy for future component transitions; no global animation override is introduced.
+Spacing and typography use rem units, preserving user font-size preferences. Breakpoints are Sass constants (768px and 1024px); page gutters are 16/24/32px at default root size. The initial maximum content width was 90rem; the approved M5.4 refinement increases it to 120rem. Shared utilities are `.page-container`, `.stack` (optional `--stack-gap`), `.text-display`, `.text-muted`, `.text-caption`, and `.visually-hidden`. The temporary foundation pages exercise basic layout and typography; final screens and component states remain future milestones. Reduced motion is a policy for future component transitions; no global animation override is introduced.
 
 Validation: run `npm run build`, `npm test -- --watch=false`, and inspect the home and not-found pages at 320, 402, 768, 1024 and 1440px. Verify computed Inter font and successful local font requests, keyboard focus on the return link, no overflow and no external font requests. M5.2 is not complete until local validation and commit.
 
@@ -509,3 +508,31 @@ Validate with mouse press/release, touchscreen press/release, keyboard activatio
 ### Primary surface interaction colors
 
 Primary buttons and interactive action cards share `--color-primary-hover: #f28f83` and `--color-primary-pressed: #eb7e71`, while their resting color remains `#f8afa6`. These stronger coral shades make the interaction more apparent than the previous mixes. Secondary, danger and icon-button interaction colors are unchanged. The existing scale, transition timing, focus indicators, disabled/loading behavior and reduced-motion handling are preserved.
+
+### M5.4 — Layout and navigation
+
+The revised layout specification was approved after reviewing the initial implementation and an interactive menu proposal. It supersedes the original 90px public header and in-flow mobile disclosure, while retaining the historical Figma measurements above as reference only.
+
+| Layout property | Mobile | Tablet | Desktop |
+|---|---:|---:|---:|
+| Outer gutter | 16 px | 24 px | 32 px |
+| Bento surface/section gap | 0.75rem (12 px) | 1rem (16 px) | 1rem (16 px) |
+| Header minimum height | 60 px | 60 px | 60 px |
+| Layout panel padding | 24 px | 24 px | 24 px |
+| Surface radius | 20 px | 20 px | 20 px |
+
+The shared shell uses `--header-height`, `--page-gutter`, `--layout-gap`, `--panel-padding`, and `--radius-lg`. The three layouts share the same geometry; only navigation destinations differ. Mobile uses separate brand and 60px menu button surfaces, 12px apart on mobile and 16px on tablet at the default root size. Desktop uses a single continuous header surface with inline navigation, no divider, and content-driven sizing. Customer and administrator navigation retains a primary background and dark text for the current route, with `aria-current="page"`. Public institutional section links have no persistent selection or `aria-current`; their purpose is anchor navigation within the same landing page. All links retain hover, press and keyboard focus feedback. Entrar remains a primary action. Keep the approved Inter type and palette; pink surfaces always use dark text. Do not copy the accidental white text from the interactive prototype.
+
+Mobile navigation is a native modal anchored to the menu trigger, aligned to its right edge, with the responsive layout gap beneath the close button. The close button occupies the original trigger position. The panel is at most 290px wide, constrained by viewport gutters and available height. Opening uses top-right transform origin, 220ms scale/translate and fade; backdrop fades over 200ms with 5px blur and 15% dark tint. Reduced motion removes the entrance animations. Closing animates out over 160ms using native dialog discrete display/overlay transitions where supported; unsupported browsers close immediately. Reduced motion also disables exit transitions. Reserve the classic scrollbar gutter so opening or closing does not shift content horizontally. The underlying page stays in place, inert and scroll-locked; close via X, backdrop, Escape or navigation. Restore focus to the trigger on dismissal, or main content on navigation. A viewport resize closes the menu to prevent stale anchoring. Native modal behavior must be checked in a real browser.
+
+Desktop landing content should use the approved Bento composition with 12px mobile and 16px tablet/desktop gaps at the default root size. Do not impose Bento on full-width agendas or tables, and do not add fake content to fill temporary pages. Final landing and workspace content remain future feature work. The shell and temporary panels use the approved spacing; existing reusable component internal spacing is unchanged.
+
+The original Figma files remain visual references. A fresh Figma MCP read was blocked by the Starter plan limit; this revision follows the user's approved proposal, not a newly verified pixel-perfect export. The brand and menu glyphs remain temporary. Future visual changes require reference review, a proposed design, explicit user approval, documentation update, implementation, automated and visual validation, then commit. Do not silently change approved geometry, colors or interaction behavior.
+
+The final approved M5.4 refinement keeps the header in normal document flow (not sticky or fixed), as explicitly requested for MVP simplicity. Its brand uses Inter Light 300 at 20px, navigation uses Light 300 at 16px and selected operational links use Regular 400. Desktop public navigation contains only the primary Entrar action; mobile contains links to the landing sections and the same primary action. Profile and logout belong in the authenticated menu when real session functionality exists; no fake actions are rendered in previews. DEV identification is a fixed compact panel outside main content; hide it while a snackbar is present, preserving layout clearance. Thin is reserved for large expressive institutional text, and italic and bold are used selectively; functional body text remains Regular 400. These approved rules supersede conflicting earlier normalized layout proposals, not the historical Figma measurements.
+
+Spacing ownership: the shell owns outer gutters and exactly one header-to-content gap. Feature layouts own the gap between their own visible sibling surfaces; use `--layout-gap` (0.75rem mobile, 1rem tablet and desktop). Components own their internal padding and control spacing. Structural Angular outlets must not introduce gaps; keep `main` in block flow and hide its `router-outlet` from visual layout. Do not use compensating margins or duplicate gap layers. CSS tokens are the source of truth for geometry; normal document flow removes the need for a sticky-header anchor offset.
+
+Verify geometry at 320, 402, 768, 1024, 1280, 1440, 1920 and 2560px widths: header-to-content and sibling Bento gaps, no horizontal overflow, header scrolling out of view, native menu anchoring without shift, reduced motion, and snackbar visibility without DEV overlap. Automated DOM tests complement but do not replace real-browser geometry checks. Check institutional section navigation without a persistent selection and active page markers in customer/admin navigation, on both desktop and mobile.
+
+Fluid width: use `--content-max-width: 120rem` on the outer shell, including its responsive gutters (16/24/32px). At a 1920px usable viewport and a 16px root font size, the shell has 32px side gutters; wider viewports center the capped shell. The default root font, typography, header height, control dimensions, radius and panel padding do not grow with viewport width. Do not use zoom, page-wide transforms or viewport-driven root font scaling. Feature layouts use flexible Grid/Flexbox columns, content-driven heights and local width constraints for forms, dialogs and readable text. Validate final page compositions at 1280×720, 1440×900 and 1920×1080 CSS pixels during their feature milestones; do not stretch temporary content vertically to fill a viewport. User font-size and browser zoom preferences remain supported. Historical Figma geometry is retained as reference only.

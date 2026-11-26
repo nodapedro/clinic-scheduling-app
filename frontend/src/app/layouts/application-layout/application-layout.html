@@ -1,0 +1,60 @@
+<div class="page-container layout">
+  <a class="skip-link visually-hidden" href="#main-content" (click)="skipToContent($event)">
+    Pular para o conteúdo
+  </a>
+
+  <header class="header">
+    <a class="brand" [routerLink]="navigation.brandPath" [fragment]="kind === 'public' ? 'inicio' : undefined"><span>Clínica de podologia</span></a>
+    <button #menuButton appIconButton class="menu-toggle" type="button" label="Abrir menu"
+      [attr.aria-expanded]="menuOpen()" aria-haspopup="dialog" aria-controls="mobile-navigation" (click)="openMenu()">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+    <nav id="main-navigation" class="navigation desktop-navigation" [attr.aria-label]="navigation.label">
+      @if (kind === 'public') {
+        <button appButton size="compact" type="button" (click)="goToLogin()">Entrar</button>
+      } @else {
+      @for (item of navigation.items; track item.label) {
+        <a class="navigation-link" [routerLink]="item.path" routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">{{ item.label }}</a>
+      }
+      }
+    </nav>
+  </header>
+
+  <dialog #menuDialog id="mobile-navigation" class="mobile-menu" [attr.aria-label]="navigation.label"
+    (cancel)="onCancel($event)" (click)="onBackdropClick($event)">
+    <div class="menu-panel">
+      <button #closeButton appIconButton class="menu-close" type="button" label="Fechar menu" (click)="closeMenu()">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <nav class="navigation mobile-navigation" [attr.aria-label]="navigation.label">
+        @for (item of navigation.items; track item.label) {
+          @if (item.path === '/login') {
+            <button appButton type="button" (click)="goToLogin()">Entrar</button>
+          } @else if (kind === 'public') {
+            <a class="navigation-link" [routerLink]="item.path" [fragment]="item.fragment"
+              (click)="onNavigationClick($event)">{{ item.label }}</a>
+          } @else {
+            <a class="navigation-link" [routerLink]="item.path" routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'exact' }" ariaCurrentWhenActive="page" (click)="onNavigationClick($event)">{{ item.label }}</a>
+          }
+        }
+      </nav>
+    </div>
+  </dialog>
+
+  <main #mainContent id="main-content" class="main-content" tabindex="-1">
+    <router-outlet />
+  </main>
+    @if (kind !== 'public') {
+      <aside class="preview-note" [hidden]="toastService.message() !== null" aria-label="Prévia de desenvolvimento">
+        <span title="Prévia de desenvolvimento. Sem dados reais.">DEV · {{ kind === 'customer' ? 'Cliente' : 'Admin' }}</span>
+        <a routerLink="/dev/components">Componentes</a>
+      </aside>
+    }
+</div>
+<app-toast />
