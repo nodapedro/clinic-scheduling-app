@@ -1,6 +1,6 @@
 # Clinic Scheduling App — Frontend Design System & Implementation Guidelines
 
-> Status: approved frontend direction, before M5.1 implementation. This document distinguishes observed Figma properties from agreed normalization and proposed implementation details. It is a portable project reference, not evidence that frontend features have already been implemented.
+> Status: approved frontend direction; M5.1 committed, M5.2 implementation prepared for local validation. This document distinguishes observed Figma properties from agreed normalization and proposed implementation details. It is a portable project reference, not evidence that frontend features have already been implemented.
 
 ## 1. Purpose and source of truth
 
@@ -124,7 +124,7 @@ Font family: **Inter**. Observed styles include Extra Light Italic (200), Light 
 
 The sizes and weights above were agreed in the normalization discussion; line heights are implementation defaults proposed here and must be checked visually. Use rem-based typography, a normal-weight functional interface, medium-weight labels and buttons, semibold headings and bold institutional highlights. Reserve italics principally for promotional content, especially the hero phrase. Do not use light italic text as the default for fields, buttons, dates or prices.
 
-Host Inter locally (normal and italic, with needed weight coverage). Obtain font files and their license from an authorized distribution during implementation. No external font CDN or runtime network dependency. Use an appropriate system sans-serif fallback. Font files have not yet been obtained or installed.
+Host Inter locally (normal and italic, with needed weight coverage). Obtain font files and their license from an authorized distribution during implementation. No external font CDN or runtime network dependency. Use an appropriate system sans-serif fallback. M5.2 uses the Fontsource Inter variable npm package; Angular bundles its font assets locally at build time. Install the package before building.
 
 ## 5. Spacing, shape and sizing
 
@@ -454,3 +454,13 @@ Workflow: implement incrementally, provide complete replacement/new files with e
 - Confirm contrast-safe semantic border, focus, disabled and feedback colors during M5.2. Exact hover/focus/loading states were not finalized in Figma.
 - Validate responsive layouts and missing screens incrementally; no requirement to complete all missing Figma prototypes before implementation.
 - Keep this file in `docs/design-system.md`. It can be attached to another conversation together with the latest source files and API documentation to restore the implementation context without relying on account memory.
+
+## 15. M5.2 implementation
+
+Global styles live in `frontend/src/styles/` and are imported once by `src/styles.scss`. The root token names follow the approved normalization. `angular.json` includes Fontsource Inter normal and italic CSS before the application stylesheet. Install with `npm install --save-exact @fontsource-variable/inter`; commit the npm-generated manifest and lockfile. Fontsource distributes Inter under OFL-1.1; retain its license when distributing the application. No runtime CDN is used.
+
+Additional implementation decisions: `--color-text-muted: #686060` for readable secondary text, `--color-control-border: #8b554e` for meaningful control boundaries, and `--color-focus: #783b35` for a keyboard outline. Pastel `--color-border` is decorative only when it cannot meet contrast requirements. Status foreground/background pairs retain their agreed values. Calculated WCAG contrast ratios: pending 4.72:1, confirmed 4.92:1, completed 5.86:1, cancelled 5.48:1. Control border against surface 4.65:1 and background 5.38:1. Focus against primary 4.72:1 and selection 4.31:1. Disabled example text is 3.50:1; use only for truly disabled controls. These are color calculations, not a full accessibility audit.
+
+Spacing and typography use rem units, preserving user font-size preferences. Breakpoints are Sass constants (768px and 1024px); page gutters are 16/24/32px at default root size. Maximum content width is 90rem. Shared utilities are `.page-container`, `.stack` (optional `--stack-gap`), `.text-display`, `.text-muted`, `.text-caption`, and `.visually-hidden`. The temporary foundation pages exercise basic layout and typography; final screens and component states remain future milestones. Reduced motion is a policy for future component transitions; no global animation override is introduced.
+
+Validation: run `npm run build`, `npm test -- --watch=false`, and inspect the home and not-found pages at 320, 402, 768, 1024 and 1440px. Verify computed Inter font and successful local font requests, keyboard focus on the return link, no overflow and no external font requests. M5.2 is not complete until local validation and commit.

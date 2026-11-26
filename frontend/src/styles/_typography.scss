@@ -1,0 +1,54 @@
+html {
+  font-size: 100%;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: var(--font-weight-semibold);
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  line-height: var(--line-height-h1);
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-h2);
+}
+
+h3 {
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-h3);
+}
+
+h4, h5, h6 {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+small {
+  font-size: var(--font-size-small);
+}
+
+strong, b {
+  font-weight: var(--font-weight-bold);
+}
+
+label {
+  font-weight: var(--font-weight-medium);
+}
+
+a {
+  color: var(--color-text-secondary);
+  text-underline-offset: 0.2em;
+}

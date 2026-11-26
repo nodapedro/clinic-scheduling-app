@@ -1,0 +1,72 @@
+// Semantic design tokens derived from docs/design-system.md.
+:root {
+  color-scheme: light;
+  --color-background: #f9f1f0;
+  --color-surface: #fadcd9;
+  --color-primary: #f8afa6;
+  --color-accent: #ff7666;
+  --color-text: #000000;
+  --color-text-secondary: #323232;
+  --color-muted: #acacac;
+  --color-text-muted: #686060;
+  --color-selection: #eaa8a8;
+  --color-border: #eaa8a8;
+  --color-control-border: #8b554e;
+  --color-focus: #783b35;
+  --color-success: #0ac067;
+  --color-error: #ff0000;
+  --color-danger: #b42318;
+  --color-disabled-background: #e5dfde;
+  --color-disabled-text: #757575;
+
+  --color-status-pending: #946200;
+  --color-status-pending-background: #fff2d6;
+  --color-status-confirmed: #197647;
+  --color-status-confirmed-background: #e1f4e9;
+  --color-status-completed: #1f5e91;
+  --color-status-completed-background: #e3effa;
+  --color-status-cancelled: #b42318;
+  --color-status-cancelled-background: #fde5e5;
+
+  --font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-size-display: 2.25rem;
+  --font-size-h1: 1.75rem;
+  --font-size-h2: 1.5rem;
+  --font-size-h3: 1.25rem;
+  --font-size-body: 1rem;
+  --font-size-small: 0.875rem;
+  --font-size-caption: 0.75rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-display: 1.2;
+  --line-height-h1: 1.25;
+  --line-height-h2: 1.3;
+  --line-height-h3: 1.35;
+  --line-height-body: 1.5;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-sm: 10px;
+  --radius-md: 15px;
+  --radius-lg: 20px;
+  --radius-full: 9999px;
+  --control-height-compact: 2.75rem;
+  --control-height-standard: 3.25rem;
+  --icon-size-sm: 1rem;
+  --icon-size-md: 1.5rem;
+  --icon-size-lg: 2rem;
+  --header-height-authenticated: 3.75rem;
+  --header-height-public: 5.625rem;
+  --content-max-width: 90rem;
+  --page-gutter: var(--space-4);
+}

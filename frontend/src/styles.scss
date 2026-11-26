@@ -1,1 +1,10 @@
-/* Global design tokens and base styles will be introduced in M5.2. */
+@use 'styles/tokens';
+@use 'styles/reset';
+@use 'styles/typography';
+@use 'styles/utilities';
+@use 'styles/accessibility';
+
+// Temporary foundation pages; remove when feature layouts replace them.
+.foundation-page {
+  padding-block: var(--space-8);
+}
