@@ -1,4 +1,4 @@
-<div class="landing-foundation home-grid" [class.catalogue-empty]="!showServices()">
+<div class="landing-foundation home-grid" [class.catalogue-empty]="!showServices()" [class.catalogue-long]="services().length > 5" [class.catalogue-extended]="services().length > 8" [class.catalogue-four]="!loading() && !error() && services().length >= 4" [class.catalogue-five]="!loading() && !error() && services().length >= 5">
   <section id="inicio" class="foundation-panel hero">
     <h1 class="text-display"><strong>Cuidado especializado</strong><br /><em>para a saúde e o bem-estar</em><br /><strong>dos seus pés.</strong></h1>
   </section>
@@ -6,27 +6,8 @@
     <svg class="booking-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10" /></svg>
     <span class="action-title">{{ role() === 'ADMIN' ? 'Área administrativa' : 'Agendar horário' }}</span>
   </a>
-  <section class="foundation-panel contact" id="contato" aria-labelledby="contact-heading">
-    <h2 id="contact-heading">Contato</h2>
-    <div class="contact-row">
-      <a class="contact-phone" [href]="clinic.phoneHref" [attr.aria-label]="'Ligar para ' + clinic.phoneLabel">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h4l2 5-3 2a15 15 0 0 0 7 7l2-3 5 2v4c0 2-3 2-5 1C8 18 5 15 3 7c-1-2-1-4 1-4Z" /></svg>
-        <span>{{ clinic.phoneLabel }}</span>
-      </a>
-      <a class="contact-whatsapp" [href]="clinic.whatsappHref" target="_blank" rel="noopener noreferrer">WhatsApp <span aria-hidden="true">↗</span></a>
-    </div>
-    <a class="contact-email" [href]="'mailto:' + clinic.email">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
-      <span>{{ clinic.email }}</span><span class="contact-arrow" aria-hidden="true">↗</span>
-    </a>
-  </section>
-  <figure class="portrait" aria-label="Rosangela Noda, podologia">
-    @if (clinic.professionalPhoto) {
-      <img class="professional-photo" [src]="clinic.professionalPhoto" alt="Rosangela Noda, podóloga" />
-    } @else {
-      <div class="portrait-placeholder"><img src="brand/rosangela-noda-icon.png" alt="" /><span>Rosangela Noda</span><small>Podologia</small></div>
-    }
-  </figure>
+  <section appHomeContact class="foundation-panel contact" id="contato" aria-labelledby="contact-heading"></section>
+  <figure appHomePortrait class="portrait" aria-label="Rosangela Noda, podologia"></figure>
   <section id="sobre" class="foundation-panel stack about">
     @if (!showServices()) { <span id="servicos" aria-hidden="true"></span> }
     <h2>Sobre</h2>
@@ -35,16 +16,8 @@
     <p>Meu atendimento é individualizado, com foco no cuidado, na prevenção e na orientação para a saúde dos pés.</p>
   </section>
   @if (showServices()) {
-    <section id="servicos" class="foundation-panel stack services">
-      <h2>Procedimentos</h2>
-      @if (loading()) { <app-loading-indicator label="Carregando procedimentos…" /> }
-      @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton variant="secondary" type="button" (click)="load()">Tentar novamente</button> }
-      @else { <dl class="procedure-list">@for (item of services(); track item.id) { <div class="procedure"><dt>{{ item.name }}</dt><dd>{{ formatPrice(item.price) }}</dd></div> }</dl> }
-    </section>
+    <section appHomeCatalogue id="servicos" class="foundation-panel stack services"
+      [services]="services()" [loading]="loading()" [error]="error()" (retry)="load()"></section>
   }
-  <section class="foundation-panel stack location" aria-labelledby="location-heading">
-    <h2 id="location-heading">Endereço</h2>
-    <address>{{ clinic.street }}<br />{{ clinic.office }}<br />{{ clinic.city }}</address>
-    <a class="map-link" [href]="clinic.mapHref" target="_blank" rel="noopener noreferrer">Como chegar <span aria-hidden="true">↗</span></a>
-  </section>
+  <section appHomeLocation class="foundation-panel stack location" aria-labelledby="location-heading"></section>
 </div>

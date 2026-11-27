@@ -1,0 +1,6 @@
+:host { display: grid; margin: 0; min-block-size: 0; background: var(--color-surface); border-radius: var(--radius-lg); overflow: hidden; }
+.professional-photo { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 2 / 3; object-fit: contain; }
+.portrait-placeholder { min-block-size: 16rem; display: grid; align-content: center; justify-items: center; gap: var(--space-2); padding: var(--space-6); text-align: center; background: radial-gradient(ellipse at 40% 25%, var(--color-background), var(--color-primary)); color: var(--color-focus); }
+.portrait-placeholder img { inline-size: min(45%, 8rem); }
+.portrait-placeholder span { font-size: var(--font-size-h2); font-weight: var(--font-weight-medium); }
+.portrait-placeholder small { letter-spacing: .16em; text-transform: uppercase; }

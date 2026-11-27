@@ -1,0 +1,13 @@
+:host { display: grid; align-content: center; gap: var(--space-2); background: var(--color-primary); }
+:host h2 { font-size: var(--font-size-h3); margin-block-end: var(--space-1); }
+.contact-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: var(--space-3); }
+:host a { color: var(--color-text); text-decoration: none; min-block-size: 2.75rem; display: flex; align-items: center; gap: var(--space-2); }
+:host a:hover, :host a:focus-visible { text-decoration: underline; }
+:host svg { inline-size: 1.25rem; block-size: 1.25rem; flex: none; }
+.contact-phone, .contact-email { font-size: var(--font-size-small); }
+.contact-phone { font-variant-numeric: tabular-nums; }
+.contact-whatsapp { font-size: var(--font-size-small); font-weight: var(--font-weight-medium); }
+.contact-email { border-block-start: 1px solid var(--color-control-border); padding-block-start: var(--space-1); min-inline-size: 0; }
+.contact-email span { overflow-wrap: anywhere; }
+.contact-arrow { margin-inline-start: auto; }
+:host a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }

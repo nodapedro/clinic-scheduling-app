@@ -1,0 +1,6 @@
+.procedure-list { display: grid; margin: 0; max-inline-size: 34rem; }
+.procedure { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--space-3); align-items: baseline; padding-block: var(--space-3); border-block-end: 1px solid var(--color-border); }
+.procedure:last-child { border-block-end: 0; }
+.procedure dt { font-style: italic; overflow-wrap: anywhere; }
+.procedure dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.error { color: var(--color-danger); }

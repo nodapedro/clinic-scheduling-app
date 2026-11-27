@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Portfólio acadêmico do Clinic Scheduling App"><title>Clinic Scheduling App · Portfólio acadêmico</title><link rel="stylesheet" href="style.css"><script defer src="config.js"></script><script defer src="links.js"></script></head>
+<body><header class="wrap top"><a class="brand" href="#inicio">Clinic Scheduling App</a><nav aria-label="Navegação"><a href="#projeto">Projeto</a><a href="#diagramas">Diagramas</a><a href="#qualidade">Qualidade</a></nav></header>
+<main id="inicio" class="wrap">
+<section class="hero"><p class="eyebrow">Engenharia de Software · Projeto de Extensão</p><h1>Agendamento digital para uma clínica de podologia.</h1><p>Uma aplicação web para centralizar reservas, consultar horários disponíveis e facilitar a administração dos atendimentos.</p><div class="actions"><a id="application" class="button" hidden>Aplicação publicada</a><a id="repository" class="button secondary" hidden>Código-fonte</a></div><p id="publication-note" class="small">Links de publicação ainda não configurados.</p></section>
+<section id="projeto"><p class="eyebrow">01 / Contexto</p><h2>Problema e proposta</h2><p>Organizar atendimentos sem depender exclusivamente de contatos manuais, reduzir conflitos de horário e permitir que clientes e profissional consultem a agenda de maneira consistente.</p><div class="grid"><article><h3>Cliente</h3><p>Cadastro e autenticação, catálogo de serviços, consulta de disponibilidade, reserva e cancelamento dos próprios atendimentos.</p></article><article><h3>Administrador</h3><p>Agenda, confirmação e conclusão de atendimentos, busca e filtros, gestão de serviços, expediente e bloqueios.</p></article><article><h3>Regras de negócio</h3><p>Validação de disponibilidade no servidor, prevenção de conflitos concorrentes, limite de reservas futuras e preservação do histórico.</p></article></div></section>
+<section><p class="eyebrow">02 / Implementação</p><h2>Arquitetura e tecnologias</h2><p>Monólito modular: Angular e TypeScript no frontend; Node.js, Express, TypeORM e PostgreSQL no backend. REST API de mesma origem, sessões persistidas no banco, Argon2id e proteção CSRF.</p><div class="stack"><span>Angular</span><span>TypeScript</span><span>Express</span><span>PostgreSQL</span><span>TypeORM</span><span>Docker</span></div><figure><img src="diagrams/architecture.svg" alt="Navegador acessa Angular e API Express, que acessa PostgreSQL"><figcaption>Arquitetura da publicação.</figcaption></figure></section>
+<section id="diagramas">
+  <p class="eyebrow">03 / Documentação</p>
+  <h2>Diagramas do sistema</h2>
+  <p>Representações sintéticas reconstruídas a partir da implementação atual. Os documentos acadêmicos originais podem ser acrescentados separadamente.</p>
+  <div class="diagram-grid">
+    <article class="diagram-card diagram-card--use-cases">
+      <div class="diagram-copy">
+        <h3>Casos de uso</h3>
+        <p>Interações dos três atores com a aplicação, desde a consulta pública até a administração da agenda.</p>
+        <dl class="actor-list">
+          <div><dt>Visitante</dt><dd>Consulta procedimentos e acessa o cadastro ou login.</dd></div>
+          <div><dt>Cliente</dt><dd>Consulta disponibilidade, solicita reservas e gerencia seus agendamentos.</dd></div>
+          <div><dt>Administrador</dt><dd>Gerencia agenda, serviços, expediente e períodos bloqueados.</dd></div>
+        </dl>
+      </div>
+      <a class="diagram-preview" href="diagrams/use-cases.svg" target="_blank" rel="noopener">
+        <img src="diagrams/use-cases.svg" alt="Casos de uso de visitante, cliente e administrador">
+        <span class="diagram-open">Abrir diagrama completo <span aria-hidden="true">↗</span></span>
+      </a>
+    </article>
+    <article class="diagram-card diagram-card--wide">
+      <div class="diagram-copy">
+        <h3>Classes de domínio</h3>
+        <p>Classes, atributos, operações e relacionamentos do modelo conceitual de agendamento.</p>
+      </div>
+      <a class="diagram-preview" href="diagrams/classes.webp" target="_blank" rel="noopener">
+        <img src="diagrams/classes.webp" alt="Classes de domínio e relacionamentos">
+        <span class="diagram-open">Abrir diagrama completo <span aria-hidden="true">↗</span></span>
+      </a>
+    </article>
+    <article class="diagram-card diagram-card--wide">
+      <div class="diagram-copy">
+        <h3>Entidade-relacionamento (DER)</h3>
+        <p>Modelo simplificado dos dados, com entidades, atributos, chaves e relacionamentos.</p>
+      </div>
+      <a class="diagram-preview" href="diagrams/erd.webp" target="_blank" rel="noopener">
+        <img src="diagrams/erd.webp" alt="Tabelas, chaves primárias e estrangeiras">
+        <span class="diagram-open">Abrir diagrama completo <span aria-hidden="true">↗</span></span>
+      </a>
+    </article>
+  </div>
+</section>
+<section id="qualidade"><p class="eyebrow">04 / Validação local</p><h2>Qualidade e refinamentos</h2><div class="metrics"><article><strong>169</strong><span>Testes frontend</span></article><article><strong>189</strong><span>Verificações backend</span></article><article><strong>27</strong><span>Verificações HTTP</span></article></div><p>Resultados aprovados no ambiente local em 27/11/2026. A validação incluiu autenticação, segurança, disponibilidade, concorrência, autorização e paginação. Foram refinados formulários, responsividade, organização do histórico e recuperação de procedimentos indisponíveis.</p><p class="small">Os números representam verificações de níveis diferentes, com possível sobreposição; não representam cobertura de código. Testes E2E abrangentes, avaliação formal de usabilidade e validação em produção não são comprovados por esses resultados.</p></section>
+<section><p class="eyebrow">05 / Impacto esperado</p><h2>Uma agenda mais organizada</h2><p>A solução busca facilitar a consulta e solicitação de horários e reduzir a necessidade de controle manual. O impacto operacional ainda deve ser avaliado com a profissional em uso real.</p><p class="small">Projeto acadêmico. As demonstrações devem utilizar apenas dados fictícios, sem divulgar credenciais ou informações de pacientes.</p></section>
+</main><footer class="wrap">Clinic Scheduling App · Projeto acadêmico de Engenharia de Software</footer></body></html>

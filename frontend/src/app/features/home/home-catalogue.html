@@ -1,0 +1,4 @@
+<h2>Procedimentos</h2>
+@if (loading()) { <app-loading-indicator label="Carregando procedimentos…" /> }
+@else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton variant="secondary" type="button" (click)="retry.emit()">Tentar novamente</button> }
+@else { <dl class="procedure-list">@for (item of services(); track item.id) { <div class="procedure"><dt>{{ item.name }}</dt><dd>{{ formatPrice(item.price) }}</dd></div> }</dl> }

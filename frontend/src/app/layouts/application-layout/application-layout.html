@@ -24,7 +24,7 @@
     </button>
   </header>
 
-  <dialog #menuDialog id="mobile-navigation" class="mobile-menu" [attr.aria-label]="navigation.label"
+  <dialog #menuDialog id="mobile-navigation" class="mobile-menu ui-menu-dialog" [attr.aria-label]="navigation.label"
     (cancel)="onCancel($event)" (click)="onBackdropClick($event)">
     <div class="menu-panel">
       <button #closeButton appIconButton class="menu-close" type="button" label="Fechar menu" (click)="closeMenu()">
@@ -54,18 +54,7 @@
           }
         </nav>
         @if (session.user(); as user) {
-          <section class="account-summary" aria-labelledby="account-heading">
-            <h2 id="account-heading">Minha conta</h2>
-            <p class="account-name">{{ user.fullName }}</p>
-            <p class="account-detail">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-              <span>{{ user.email }}</span>
-            </p>
-            <p class="account-detail">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a13 13 0 0 1-7-7l2-2-2-5Z"/></svg>
-              <span>{{ formatPhone(user.phone) }}</span>
-            </p>
-          </section>
+          <section appAccountSummary class="account-summary" aria-labelledby="account-heading" [user]="user"></section>
           <button appButton variant="secondary" type="button" [disabled]="session.busy()" (click)="logout()">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/></svg>
             Sair da conta

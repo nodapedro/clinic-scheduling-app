@@ -1,0 +1,65 @@
+// Shared responsive filter for customer appointments and the administrative agenda.
+:where(app-admin-agenda, app-appointments-page) .filter-container { position: relative;
+  min-inline-size: 0; }
+
+:where(app-admin-agenda, app-appointments-page) .filter-trigger { inline-size: 100%;
+  justify-content: flex-start;
+  text-align: start;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular); }
+
+:where(app-admin-agenda, app-appointments-page) .filter-trigger svg { inline-size: 1.125rem;
+  block-size: 1.125rem;
+  flex: none; }
+
+:where(app-admin-agenda, app-appointments-page) .filter-trigger span { flex: 1;
+  min-inline-size: 0; }
+
+:where(app-admin-agenda, app-appointments-page) .filter-trigger .filter-chevron { margin-inline-start: auto; }
+
+:where(app-admin-agenda, app-appointments-page) .filter-trigger[aria-expanded="true"] .filter-chevron { transform: rotate(180deg); }
+
+:where(app-admin-agenda, app-appointments-page) .status-filter { display: none;
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  inset-block-start: calc(100% + var(--space-2));
+  padding: var(--space-2);
+  background: var(--color-background);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 16px rgb(98 66 62 / 12%);
+  max-block-size: min(18rem, 50dvh);
+  overflow-y: auto; }
+
+:where(app-admin-agenda, app-appointments-page) .status-filter.is-open { display: grid;
+  gap: var(--space-1); }
+
+:where(app-admin-agenda, app-appointments-page) .status-filter button { min-inline-size: 0;
+  justify-content: space-between;
+  text-align: start;
+  font-weight: var(--font-weight-regular); }
+
+:where(app-admin-agenda, app-appointments-page) .filter-check { visibility: hidden; }
+
+:where(app-admin-agenda, app-appointments-page) .status-filter button[aria-pressed="true"] .filter-check { visibility: visible; }
+
+@media (min-width: 64rem)  {
+:where(app-admin-agenda, app-appointments-page) .filter-trigger { display: none; }
+
+:where(app-admin-agenda, app-appointments-page) .status-filter,
+:where(app-admin-agenda, app-appointments-page) .status-filter.is-open { display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    position: static;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    max-block-size: none;
+    overflow: visible; }
+
+:where(app-admin-agenda, app-appointments-page) .status-filter button { justify-content: center;
+    text-align: center;
+    font-weight: var(--font-weight-medium); }
+
+:where(app-admin-agenda, app-appointments-page) .filter-check { display: none; }
+}

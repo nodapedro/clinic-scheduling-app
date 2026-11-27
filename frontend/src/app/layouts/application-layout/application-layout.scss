@@ -12,64 +12,7 @@
 .navigation-link.is-active { background: var(--color-primary); color: var(--color-text); font-weight: var(--font-weight-regular); }
 @media (hover: hover) { .navigation-link:hover { background: var(--color-primary-hover); color: var(--color-text); } }
 .navigation-link:active { background: var(--color-primary-pressed); transform: scale(.98); }
-.mobile-menu { position: fixed; inset: auto; inset-block-start: var(--menu-anchor-top, var(--page-gutter)); inset-inline-end: var(--menu-anchor-right, var(--page-gutter)); margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-text); inline-size: min(18.125rem, calc(100% - 2 * var(--page-gutter))); max-inline-size: none; max-block-size: calc(100dvh - var(--menu-anchor-top, var(--page-gutter)) - var(--page-gutter)); overflow: auto; }
-.mobile-menu::backdrop { background: rgb(50 32 30 / 15%); backdrop-filter: blur(5px); animation: backdrop-in 200ms ease-out both; }
-.menu-panel { display: flex; flex-direction: column; align-items: flex-end; gap: var(--layout-gap); pointer-events: none; }
-.menu-close, .mobile-navigation { pointer-events: auto; }
-.mobile-navigation { display: flex; flex-direction: column; gap: var(--space-2); inline-size: 100%; padding: var(--space-2); border-radius: var(--radius-lg); background: var(--color-surface); transform-origin: top right; animation: menu-in 220ms cubic-bezier(.2,.8,.2,1) both; }
-@keyframes menu-in { from { opacity: 0; transform: translateY(-8px) scale(.75); } to { opacity: 1; transform: none; } }
-@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-
-// Keep the native close/focus lifecycle synchronous. Supporting browsers retain
-// the dialog in the top layer for the visual exit only; older browsers close
-// immediately and retain the entrance keyframes above.
-@supports (transition-behavior: allow-discrete) {
-  .mobile-menu {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 160ms ease-in, display 160ms allow-discrete, overlay 160ms allow-discrete;
-  }
-  .mobile-menu[open] {
-    opacity: 1;
-    pointer-events: auto;
-    transition-duration: 220ms;
-  }
-  .mobile-menu .mobile-navigation {
-    animation: none;
-    opacity: 0;
-    transform: translateY(-8px) scale(.75);
-    transition: opacity 160ms ease-in, transform 160ms ease-in;
-  }
-  .mobile-menu[open] .mobile-navigation {
-    opacity: 1;
-    transform: none;
-    transition: opacity 160ms ease-out, transform 220ms cubic-bezier(.2,.8,.2,1);
-  }
-  .mobile-menu:not([open]) .menu-close,
-  .mobile-menu:not([open]) .mobile-navigation { pointer-events: none; }
-  .mobile-menu::backdrop {
-    animation: none;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 160ms ease-in, display 160ms allow-discrete, overlay 160ms allow-discrete;
-  }
-  .mobile-menu[open]::backdrop {
-    opacity: 1;
-    pointer-events: auto;
-    transition-duration: 200ms;
-    transition-timing-function: ease-out;
-  }
-  @starting-style {
-    .mobile-menu[open], .mobile-menu[open]::backdrop { opacity: 0; }
-    .mobile-menu[open] .mobile-navigation { opacity: 0; transform: translateY(-8px) scale(.75); }
-  }
-}
 .menu-links { display: flex; flex-direction: column; gap: var(--space-2); }
-.account-summary { background: var(--color-background); border-radius: var(--radius-md); display: grid; gap: var(--space-3); padding: var(--space-4); min-inline-size: 0; overflow-wrap: anywhere; }
-.account-summary h2 { font-size: var(--font-size-caption); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
-.account-name { font-size: var(--font-size-h3); font-weight: var(--font-weight-medium); line-height: var(--line-height-h3); }
-.account-detail { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); font-size: var(--font-size-small); color: var(--color-text-secondary); }
-.account-detail svg { margin-block-start: 0.125rem; }
 .main-content { display: block; flex: 1; min-inline-size: 0; }
 // Angular inserts the active component beside its structural outlet.
 .main-content > router-outlet, .main-content[hidden] { display: none; }
@@ -94,6 +37,4 @@
 @media (prefers-reduced-motion: reduce) {
   .navigation-link { transition: none; }
   .navigation-link:active { transform: none; }
-  .mobile-menu, .mobile-menu[open], .mobile-menu::backdrop, .mobile-menu[open]::backdrop,
-  .mobile-menu .mobile-navigation, .mobile-menu[open] .mobile-navigation { animation: none; transition: none; transform: none; }
 }

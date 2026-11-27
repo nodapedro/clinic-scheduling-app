@@ -1,105 +1,11 @@
-@use 'admin-shared';
-
 .agenda-controls {
   display: grid;
   gap: var(--layout-gap);
   align-items: start;
 }
 
-.filter-container {
-  position: relative;
-  min-inline-size: 0;
-}
-
-.filter-trigger {
-  inline-size: 100%;
-  justify-content: flex-start;
-  text-align: start;
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-regular);
-}
-
-.filter-trigger svg {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  flex: none;
-}
-
-.filter-trigger span {
-  flex: 1;
-  min-inline-size: 0;
-}
-
-.filter-trigger .filter-chevron {
-  margin-inline-start: auto;
-}
-
-.filter-trigger[aria-expanded="true"] .filter-chevron {
-  transform: rotate(180deg);
-}
-
-.status-filter {
-  display: none;
-  position: absolute;
-  z-index: 2;
-  inset-inline: 0;
-  inset-block-start: calc(100% + var(--space-2));
-  padding: var(--space-2);
-  background: var(--color-background);
-  border-radius: var(--radius-md);
-  box-shadow: 0 4px 16px rgb(98 66 62 / 12%);
-  max-block-size: min(18rem, 50dvh);
-  overflow-y: auto;
-}
-
-.status-filter.is-open {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.status-filter button {
-  min-inline-size: 0;
-  justify-content: space-between;
-  text-align: start;
-  font-weight: var(--font-weight-regular);
-}
-
-.filter-check {
-  visibility: hidden;
-}
-
-.status-filter button[aria-pressed="true"] .filter-check {
-  visibility: visible;
-}
-
 @media (min-width: 64rem) {
-  .filter-trigger {
-    display: none;
-  }
-
-  .status-filter, .status-filter.is-open {
-    display: flex;
-    align-items: center;
-    min-block-size: 44px;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    position: static;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    max-block-size: none;
-    overflow: visible;
-  }
-
-  .status-filter button {
-    justify-content: center;
-    text-align: center;
-    font-weight: var(--font-weight-medium);
-  }
-
-  .filter-check {
-    display: none;
-  }
+  .status-filter, .status-filter.is-open { align-items: center; min-block-size: 44px; }
 }
 
 .date-shortcuts {

@@ -101,6 +101,25 @@ describe('Customer booking and catalogue', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('section#servicos [role="alert"]')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Tentar novamente');
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>('section#servicos button')!.click();
+    http.expectOne('/api/services').flush({ services: [service] });
+    fixture.detectChanges();
+    expect(root.querySelector('#servicos')?.textContent).toContain(service.name);
+  });
+  it('selects the responsive catalogue layout from the rendered service count', () => {
+    const fixture = TestBed.createComponent(Home);
+    http.expectOne('/api/services').flush({ services: Array.from({ length: 5 }, (_, index) => ({ ...service, id: `service-${index}` })) });
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.home-grid.catalogue-four.catalogue-five')).not.toBeNull();
+    expect(root.querySelectorAll('.procedure')).toHaveLength(5);
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    expect(root.querySelector('.home-grid.catalogue-five')).toBeNull();
+    http.expectOne('/api/services').flush({ services: [service] });
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.procedure')).toHaveLength(1);
   });
   it('handles an empty catalogue without requesting availability', () => {
     const fixture = TestBed.createComponent(BookingPage);

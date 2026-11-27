@@ -4,6 +4,9 @@
 @use 'styles/utilities';
 @use 'styles/accessibility';
 @use 'styles/components';
+@use 'app/features/admin/admin-shared';
+@use 'styles/appointment-filter';
+@use 'styles/menu-dialog-motion';
 @use 'styles/appointment-card';
 
 // Temporary foundation pages; remove when feature layouts replace them.

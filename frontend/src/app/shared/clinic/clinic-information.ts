@@ -9,6 +9,5 @@ export const CLINIC_INFORMATION = {
   office: 'Edifício Mercúrio · Sala 604',
   city: 'Londrina – PR',
   mapHref: 'https://www.google.com/maps/search/?api=1&query=Rua%20Esp%C3%ADrito%20Santo%2C%20653%2C%20Londrina%20PR',
-  // Set to 'brand/clinic-professional.jpg' after adding the authorized portrait to public/brand/.
-  professionalPhoto: '' as string,
+  professionalPhoto: 'brand/clinic-professional.jpg',
 } as const;

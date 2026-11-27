@@ -1,79 +1,52 @@
-// Shared local card and action styles for the two administrative pages.
-:host {
+// Shared administrative resource layout, loaded once rather than emitted per page.
+app-admin-agenda, app-admin-resources {
   display: grid;
   gap: var(--layout-gap);
   min-inline-size: 0;
 }
 
-.heading, .actions {
-  display: flex;
+:is(app-admin-agenda, app-admin-resources) .admin-heading,
+:is(app-admin-agenda, app-admin-resources) .admin-actions { display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-}
+  gap: var(--space-2); }
 
-.actions {
-  justify-content: flex-start;
-}
+:is(app-admin-agenda, app-admin-resources) .admin-actions { justify-content: flex-start; }
 
-.resource-grid {
-  display: grid;
+:is(app-admin-agenda, app-admin-resources) .admin-resource-grid { display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  gap: var(--layout-gap);
-}
+  gap: var(--layout-gap); }
 
-.resource {
-  background: var(--color-background);
+:is(app-admin-agenda, app-admin-resources) .admin-resource { background: var(--color-background);
   padding: var(--space-4);
   border-radius: var(--radius-md);
   overflow-wrap: anywhere;
-  --stack-gap: var(--space-2);
-}
+  --stack-gap: var(--space-2); }
 
-.resource .actions {
-  margin-block-start: var(--space-2);
-}
+:is(app-admin-agenda, app-admin-resources) .admin-resource .admin-actions { margin-block-start: var(--space-2); }
 
-.resource .actions button[data-variant="secondary"] {
-  background: var(--color-surface);
-}
+:is(app-admin-agenda, app-admin-resources) .admin-resource .admin-actions button[data-variant="secondary"] { background: var(--color-surface); }
 
-.resource .actions button[data-variant="secondary"]:not(:disabled):hover {
-  background: var(--color-primary);
-}
+:is(app-admin-agenda, app-admin-resources) .admin-resource .admin-actions button[data-variant="secondary"]:not(:disabled):hover { background: var(--color-primary); }
 
-.error {
-  color: var(--color-danger);
-}
+:is(app-admin-agenda, app-admin-resources) .admin-error { color: var(--color-danger); }
 
-.compact-stack {
-  --stack-gap: var(--space-2);
-}
+:is(app-admin-agenda, app-admin-resources) .admin-compact-stack { --stack-gap: var(--space-2); }
 
-.resource .heading {
-  align-items: flex-start;
-}
+:is(app-admin-agenda, app-admin-resources) .admin-resource .admin-heading { align-items: flex-start; }
 
-.resource h3 {
-  flex: 1;
+:is(app-admin-agenda, app-admin-resources) .admin-resource h3 { flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
-}
+  overflow-wrap: anywhere; }
 
-.resource .actions {
-  margin-top: auto;
-}
+:is(app-admin-agenda, app-admin-resources) .admin-resource .admin-actions { margin-top: auto; }
 
-.meta-line {
-  display: flex;
+:is(app-admin-agenda, app-admin-resources) .admin-meta-line { display: flex;
   align-items: center;
   gap: 8px;
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
-  overflow-wrap: anywhere;
-}
+  overflow-wrap: anywhere; }
 
-.meta-line app-ui-icon {
-  --icon-size: 1.25rem;
-}
+:is(app-admin-agenda, app-admin-resources) .admin-meta-line app-ui-icon { --icon-size: 1.25rem; }

@@ -1,12 +1,12 @@
 <div class="agenda-layout"><section class="foundation-panel stack agenda-toolbar">
-  <div class="heading agenda-heading"><h1>Agenda</h1><button appIconButton type="button" label="Atualizar agenda" [disabled]="busy()" (click)="refresh()"><app-ui-icon name="refresh" /></button></div>
+  <div class="heading agenda-heading admin-heading"><h1>Agenda</h1><button appIconButton type="button" label="Atualizar agenda" [disabled]="busy()" (click)="refresh()"><app-ui-icon name="refresh" /></button></div>
   <div class="agenda-controls">
-    <div class="stack compact-stack agenda-date"><p class="text-caption">Data</p>
+    <div class="stack compact-stack agenda-date admin-compact-stack"><p class="text-caption">Data</p>
       <app-calendar-picker [inlineDesktop]="true" [markedDates]="markedDates()" [dateRule]="dateRule()" [value]="date()" [disabled]="busy()" (valueChange)="setDate($event)" (monthChange)="refreshMarkers($event)" />
       <div class="date-shortcuts"><button appButton size="compact" [variant]="date() === today ? 'primary' : 'secondary'" type="button" [disabled]="busy() || !!dateRule()(today)?.disabled" (click)="setDate(today)">Hoje</button><button appButton size="compact" [variant]="!date() ? 'primary' : 'secondary'" type="button" [disabled]="busy()" (click)="setDate('')">Todas as datas</button></div>
       <p class="text-caption marker-legend"><span></span> Dia com agendamentos</p><p class="text-caption text-muted">Cinza: sem expediente ou com bloqueio total.</p>@if(scheduleNotice()){<p class="text-caption text-muted" role="status">{{scheduleNotice()}}</p>}@if(markerNotice()){<p class="text-caption text-muted">{{markerNotice()}}</p>}
     </div>
-    <div class="stack compact-stack agenda-status"><div class="agenda-filters"> <div class="status-control stack compact-stack">
+    <div class="stack compact-stack agenda-status admin-compact-stack"><div class="agenda-filters"> <div class="status-control stack compact-stack admin-compact-stack">
       <p class="text-caption">Situação</p>
       <div class="filter-container" #filterContainer (keydown.escape)="onFilterEscape($event)" (focusout)="onFilterFocusOut($event)">
         <button appButton #filterTrigger type="button" variant="secondary" class="filter-trigger" aria-controls="agenda-status-options" [attr.aria-expanded]="filterOpen()" [attr.aria-label]="'Filtrar por situação: ' + filterLabel()" [disabled]="busy()" (click)="toggleFilter()">
@@ -20,21 +20,21 @@
   <p class="text-muted text-caption agenda-zone">Horário de Brasília</p>
 </section>
 <section class="foundation-panel stack results">
-  <div class="heading"><h2 #resultsHeading tabindex="-1">Atendimentos</h2>@if (pagination(); as pages) { <span class="text-muted">{{ pages.total }} registro(s)</span> }</div>
+  <div class="heading admin-heading"><h2 #resultsHeading tabindex="-1">Atendimentos</h2>@if (pagination(); as pages) { <span class="text-muted">{{ pages.total }} registro(s)</span> }</div>
   @if (loading()) { <app-loading-indicator label="Carregando agenda…" /> }
-  @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton type="button" variant="secondary" (click)="load()">Tentar novamente</button> }
+  @else if (error()) { <p class="error admin-error" role="alert">{{ error() }}</p><button appButton type="button" variant="secondary" (click)="load()">Tentar novamente</button> }
   @else if (!items().length) { <app-empty-state title="Nenhum atendimento" description="Altere a data, situação ou pesquisa." /> }
   @else {
     @for (group of [activeItems(), historyItems()]; track $index) { @if (group.length) {
     @if ($index === 1) { <h3 class="history-heading">Histórico</h3> }
-    <div class="resource-grid appointment-card-grid">@for (item of group; track item.id) {
-      <article class="resource appointment-card">
+    <div class="resource-grid appointment-card-grid admin-resource-grid">@for (item of group; track item.id) {
+      <article class="resource appointment-card admin-resource">
         <header class="card-header"><h3>{{ item.serviceName }}</h3><app-status-badge [status]="item.status" /></header>
         <div class="card-details">
-          <p class="meta-line"><app-ui-icon name="calendar" /><span>{{ formatDate(item.startsAt) }}</span></p>
-          <p class="meta-line"><app-ui-icon name="clock" /><span>{{ formatTime(item.startsAt) }} – {{ formatTime(item.endsAt) }}</span></p>
-          <p class="meta-line"><app-ui-icon name="person" /><span>{{ item.customerName }}</span></p>
-          <p class="meta-line">
+          <p class="meta-line admin-meta-line"><app-ui-icon name="calendar" /><span>{{ formatDate(item.startsAt) }}</span></p>
+          <p class="meta-line admin-meta-line"><app-ui-icon name="clock" /><span>{{ formatTime(item.startsAt) }} – {{ formatTime(item.endsAt) }}</span></p>
+          <p class="meta-line admin-meta-line"><app-ui-icon name="person" /><span>{{ item.customerName }}</span></p>
+          <p class="meta-line admin-meta-line">
             @if (whatsappHref(item.customerPhone); as href) {
               <app-ui-icon name="whatsapp" /><a class="card-link" [href]="href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'WhatsApp de ' + item.customerName + ' (nova aba)'">{{ formatPhone(item.customerPhone) }} <span class="card-link-arrow" aria-hidden="true">↗</span></a>
             } @else {
@@ -48,7 +48,7 @@
             @if (selected.id === item.id) {
               <div class="card-confirmation">
                 <p>Deseja {{ actionLabels[selected.status].toLowerCase() }} este atendimento?</p>
-                @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+                @if (actionError()) { <p class="error admin-error" role="alert">{{ actionError() }}</p> }
                 <div class="card-actions"><button appButton size="compact" type="button" variant="secondary" [disabled]="busy()" (click)="dismiss()">Voltar</button><button appButton size="compact" type="button" [variant]="selected.status === 'CANCELLED' ? 'danger' : 'primary'" [loading]="busy()" (click)="confirm(item)">Sim, {{ actionLabels[selected.status].toLowerCase() }}</button></div>
               </div>
             }

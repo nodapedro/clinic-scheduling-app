@@ -9,11 +9,11 @@ import { SessionStore } from '../../core/session/session-store';
 import { matchedWorkspacePath, workspaceHome } from '../../core/guards/access-navigation';
 import { normalizeApiError } from '../../core/api/api-error';
 import { LayoutKind, layoutNavigation } from './layout-navigation';
-import { formatPhone } from '../../shared/utils/format-phone';
+import { AccountSummary } from './account-summary';
 
 @Component({
   selector: 'app-application-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Button, IconButton, Toast],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Button, IconButton, Toast, AccountSummary],
   templateUrl: './application-layout.html',
   styleUrl: './application-layout.scss',
   host: { '(window:resize)': 'onViewportResize()' },
@@ -33,7 +33,6 @@ export class ApplicationLayout {
     this.kind !== 'public' || item.fragment !== 'servicos' || this.catalogueState.hasServices() !== false));
   readonly menuOpen = signal(false);
   readonly session = inject(SessionStore);
-  readonly formatPhone = formatPhone;
   readonly workspacePath = computed(() => {
     const user = this.session.user();
     return user ? workspaceHome(user.role) : null;

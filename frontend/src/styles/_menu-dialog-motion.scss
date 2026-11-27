@@ -1,0 +1,62 @@
+// Native menu dialog structure and motion. Scope to the opt-in class.
+.ui-menu-dialog { position: fixed; inset: auto; inset-block-start: var(--menu-anchor-top, var(--page-gutter)); inset-inline-end: var(--menu-anchor-right, var(--page-gutter)); margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-text); inline-size: min(18.125rem, calc(100% - 2 * var(--page-gutter))); max-inline-size: none; max-block-size: calc(100dvh - var(--menu-anchor-top, var(--page-gutter)) - var(--page-gutter)); overflow: auto; }
+.ui-menu-dialog::backdrop { background: rgb(50 32 30 / 15%); backdrop-filter: blur(5px); }
+.ui-menu-dialog .menu-panel { display: flex; flex-direction: column; align-items: flex-end; gap: var(--layout-gap); pointer-events: none; }
+.ui-menu-dialog .menu-close, .ui-menu-dialog .mobile-navigation { pointer-events: auto; }
+.ui-menu-dialog .mobile-navigation { display: flex; flex-direction: column; gap: var(--space-2); inline-size: 100%; padding: var(--space-2); border-radius: var(--radius-lg); background: var(--color-surface); }
+
+// Native dialog entrance/exit. Keep focus and close lifecycle in the component.
+.ui-menu-dialog::backdrop { animation: ui-menu-backdrop-in 200ms ease-out both; }
+.ui-menu-dialog .mobile-navigation { transform-origin: top right; animation: ui-menu-in 220ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ui-menu-in { from { opacity: 0; transform: translateY(-8px) scale(.75); } to { opacity: 1; transform: none; } }
+@keyframes ui-menu-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+
+// Keep the native close/focus lifecycle synchronous. Supporting browsers retain
+// the dialog in the top layer for the visual exit only; older browsers close
+// immediately and retain the entrance keyframes above.
+@supports (transition-behavior: allow-discrete) {
+  .ui-menu-dialog {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-in, display 160ms allow-discrete, overlay 160ms allow-discrete;
+  }
+  .ui-menu-dialog[open] {
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: 220ms;
+  }
+  .ui-menu-dialog .mobile-navigation {
+    animation: none;
+    opacity: 0;
+    transform: translateY(-8px) scale(.75);
+    transition: opacity 160ms ease-in, transform 160ms ease-in;
+  }
+  .ui-menu-dialog[open] .mobile-navigation {
+    opacity: 1;
+    transform: none;
+    transition: opacity 160ms ease-out, transform 220ms cubic-bezier(.2,.8,.2,1);
+  }
+  .ui-menu-dialog:not([open]) .menu-close,
+  .ui-menu-dialog:not([open]) .mobile-navigation { pointer-events: none; }
+  .ui-menu-dialog::backdrop {
+    animation: none;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-in, display 160ms allow-discrete, overlay 160ms allow-discrete;
+  }
+  .ui-menu-dialog[open]::backdrop {
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: 200ms;
+    transition-timing-function: ease-out;
+  }
+  @starting-style {
+    .ui-menu-dialog[open], .ui-menu-dialog[open]::backdrop { opacity: 0; }
+    .ui-menu-dialog[open] .mobile-navigation { opacity: 0; transform: translateY(-8px) scale(.75); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-menu-dialog, .ui-menu-dialog[open], .ui-menu-dialog::backdrop, .ui-menu-dialog[open]::backdrop,
+  .ui-menu-dialog .mobile-navigation, .ui-menu-dialog[open] .mobile-navigation { animation: none; transition: none; transform: none; }
+}
