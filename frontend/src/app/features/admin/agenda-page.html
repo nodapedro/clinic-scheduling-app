@@ -2,19 +2,20 @@
   <div class="heading agenda-heading"><h1>Agenda</h1><button appIconButton type="button" label="Atualizar agenda" [disabled]="busy()" (click)="refresh()"><app-ui-icon name="refresh" /></button></div>
   <div class="agenda-controls">
     <div class="stack compact-stack agenda-date"><p class="text-caption">Data</p>
-      <app-calendar-picker [inlineDesktop]="true" [markedDates]="markedDates()" [dateRule]="dateRule()" [value]="date()" [disabled]="busy()" (valueChange)="setDate($event)" />
+      <app-calendar-picker [inlineDesktop]="true" [markedDates]="markedDates()" [dateRule]="dateRule()" [value]="date()" [disabled]="busy()" (valueChange)="setDate($event)" (monthChange)="refreshMarkers($event)" />
       <div class="date-shortcuts"><button appButton size="compact" [variant]="date() === today ? 'primary' : 'secondary'" type="button" [disabled]="busy() || !!dateRule()(today)?.disabled" (click)="setDate(today)">Hoje</button><button appButton size="compact" [variant]="!date() ? 'primary' : 'secondary'" type="button" [disabled]="busy()" (click)="setDate('')">Todas as datas</button></div>
       <p class="text-caption marker-legend"><span></span> Dia com agendamentos</p><p class="text-caption text-muted">Cinza: sem expediente ou com bloqueio total.</p>@if(scheduleNotice()){<p class="text-caption text-muted" role="status">{{scheduleNotice()}}</p>}@if(markerNotice()){<p class="text-caption text-muted">{{markerNotice()}}</p>}
     </div>
-    <div class="stack compact-stack agenda-status">
+    <div class="stack compact-stack agenda-status"><div class="agenda-filters"> <div class="status-control stack compact-stack">
       <p class="text-caption">Situação</p>
       <div class="filter-container" #filterContainer (keydown.escape)="onFilterEscape($event)" (focusout)="onFilterFocusOut($event)">
         <button appButton #filterTrigger type="button" variant="secondary" class="filter-trigger" aria-controls="agenda-status-options" [attr.aria-expanded]="filterOpen()" [attr.aria-label]="'Filtrar por situação: ' + filterLabel()" [disabled]="busy()" (click)="toggleFilter()">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4" /></svg><span>{{ status() === '' ? 'Todos os agendamentos' : filterLabel() }}</span><svg class="filter-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
         </button>
         <div class="status-filter" id="agenda-status-options" [class.is-open]="filterOpen()" role="group" aria-label="Filtrar por situação">@for (filter of filters; track filter.value) { <button appButton type="button" size="compact" [variant]="status() === filter.value ? 'primary' : 'secondary'" [attr.aria-pressed]="status() === filter.value" [disabled]="busy()" (click)="setStatus(filter.value)"><span>{{ filter.label }}</span><span class="filter-check" aria-hidden="true">✓</span></button> }</div>
-      </div>
-    </div>
+      </div></div>
+      <label class="agenda-search"><span class="text-caption">Buscar atendimento</span><span class="search-field"><app-ui-icon name="search" /><input #searchInput type="text" inputmode="search" maxlength="100" [value]="search()" [disabled]="busy()" placeholder="Nome, procedimento ou telefone" (input)="setSearch(searchInput.value)" />@if(search()){<button appIconButton type="button" label="Limpar pesquisa" [disabled]="busy()" (click)="setSearch(''); searchInput.focus()"><app-ui-icon name="close" /></button>}</span></label>
+      </div></div>
   </div>
   <p class="text-muted text-caption agenda-zone">Horário de Brasília</p>
 </section>
@@ -22,9 +23,11 @@
   <div class="heading"><h2>Atendimentos</h2>@if (pagination(); as pages) { <span class="text-muted">{{ pages.total }} registro(s)</span> }</div>
   @if (loading()) { <app-loading-indicator label="Carregando agenda…" /> }
   @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton type="button" variant="secondary" (click)="load()">Tentar novamente</button> }
-  @else if (!items().length) { <app-empty-state title="Nenhum atendimento" description="Escolha outra data ou situação." /> }
+  @else if (!items().length) { <app-empty-state title="Nenhum atendimento" description="Altere a data, situação ou pesquisa." /> }
   @else {
-    <div class="resource-grid">@for (item of items(); track item.id) {
+    @for (group of [activeItems(), historyItems()]; track $index) { @if (group.length) {
+    @if ($index === 1) { <h3 class="history-heading">Histórico</h3> }
+    <div class="resource-grid">@for (item of group; track item.id) {
       <article class="resource stack">
         <div class="heading"><h3>{{ item.serviceName }}</h3><app-status-badge [status]="item.status" /></div><p class="meta-line"><app-ui-icon name="calendar" />{{ formatDate(item.startsAt) }}</p><p class="meta-line"><app-ui-icon name="clock" />{{ formatTime(item.startsAt) }} – {{ formatTime(item.endsAt) }}</p><p class="meta-line"><app-ui-icon name="person" />{{ item.customerName }}</p><p class="meta-line"><app-ui-icon name="phone" />{{ formatPhone(item.customerPhone) }}</p><p class="resource-value"><span>{{ item.durationSnapshot }} min</span><strong>{{ formatPrice(item.priceSnapshot) }}</strong></p>
         @if (selection(); as selected) {
@@ -36,6 +39,7 @@
         } @else { <div class="actions">@for (action of allowedActions(item); track action) { <button appButton size="compact" type="button" [variant]="action === 'CANCELLED' ? 'secondary' : 'primary'" [disabled]="busy()" (click)="choose(item, action)">{{ actionLabels[action] }}</button> }</div> }
       </article>
     }</div>
+    } }
   }
   @if (pagination(); as pages) { @if (pages.totalPages > 1) { <div class="actions"><button appButton size="compact" type="button" variant="secondary" [disabled]="busy() || pages.page <= 1" (click)="load(pages.page - 1)">Anterior</button><span>Página {{ pages.page }} de {{ pages.totalPages }}</span><button appButton size="compact" type="button" variant="secondary" [disabled]="busy() || pages.page >= pages.totalPages" (click)="load(pages.page + 1)">Próxima</button></div> } }
 </section>

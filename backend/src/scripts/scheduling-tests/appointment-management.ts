@@ -246,6 +246,27 @@ export async function checkAppointmentManagement({ baseUrl, customer, admin, dat
 
   console.log("PASS: Appointment filtering and pagination work correctly.");
 
+  const search = await request(baseUrl, `${adminAppointmentsPath}?date=${date}&status=PENDING&search=${encodeURIComponent("AVAILÁBILITY TEST CUSTOMER")}&sort=priority&limit=1`, admin);
+  assert.equal(search.status, 200);
+  assert.equal(search.data.pagination?.total, 2);
+  assert.equal(search.data.appointments?.[0].id, appointment.id);
+  const telephone = await request(baseUrl, `${adminAppointmentsPath}?search=${encodeURIComponent("(43) 99999-9999")}`, admin);
+  assert.equal(telephone.status, 200);
+  assert.equal(telephone.data.pagination?.total, 4);
+  const byService = await request(baseUrl, `${adminAppointmentsPath}?search=${encodeURIComponent(listedAppointment.serviceName ?? "")}`, admin);
+  assert.equal(byService.status, 200);
+  assert.ok(byService.data.appointments?.some(item => item.id === appointment.id));
+  const literalWildcard = await request(baseUrl, `${adminAppointmentsPath}?search=%25`, admin);
+  assert.equal(literalWildcard.status, 200);
+  assert.equal(literalWildcard.data.pagination?.total, 0);
+  const calendarPath = `${adminAppointmentsPath}/calendar?from=${date}&to=${date}`;
+  const calendar = await request(baseUrl, calendarPath, admin);
+  assert.equal(calendar.status, 200);
+  assert.deepEqual(calendar.data.days, [{ date, count: 5 }]);
+  assert.equal((await request(baseUrl, calendarPath, customer)).status, 403);
+  assert.equal((await request(baseUrl, `${customerAppointmentsPath}?search=test`, customer)).status, 400);
+  console.log("PASS: Admin search, operational sorting, pagination and date counts are server-side and role-scoped.");
+
   // 27. Invalid management requests.
 
   for (const query of [

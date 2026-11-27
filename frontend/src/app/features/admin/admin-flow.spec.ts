@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { apiInterceptor } from '../../core/api/api.interceptor';
 import type { AppointmentDetails, Service, BusinessHours, BlockedPeriod } from '../../core/api/api-contracts';
 import { CSRF_HEADER, CSRF_URL } from '../../core/api/csrf-token.service';
-import { clinicDateKey } from '../../shared/utils/clinic-format';
+import { addCalendarDays, clinicDateKey } from '../../shared/utils/clinic-format';
 import { AgendaPage } from './agenda-page';
 import { createAgendaDateRule } from './agenda-date-policy';
 import { ResourcesPage, type ResourceKind } from './resources-page';
@@ -40,8 +40,12 @@ describe('Administrative workflows', () => {
     http.expectOne('/api/admin/business-hours').flush({ businessHours: [hours] });
     http.expectOne('/api/admin/blocked-periods').flush({ blockedPeriods: [] });
     http.expectOne(req => req.url === '/api/admin/appointments' && req.params.get('date') === clinicDateKey()).flush(page(items));
-    http.expectOne(req => req.url === '/api/admin/appointments' && req.params.get('limit') === '100').flush(page(items));
+    flushCalendar(items.map(a => clinicDateKey(new Date(a.startsAt))));
     fixture.detectChanges(); return fixture;
+  }
+  function flushCalendar(dates: string[]) {
+    const req = http.expectOne(r => r.url === '/api/admin/appointments/calendar');
+    req.flush({ from: req.request.params.get('from'), to: req.request.params.get('to'), timezone: 'America/Sao_Paulo', days: dates.map(date => ({ date, count: 1 })) });
   }
   function csrf() { http.expectOne(CSRF_URL).flush({ csrfToken: token }); }
 
@@ -181,11 +185,11 @@ describe('Administrative workflows', () => {
     http.expectOne('/api/admin/business-hours').flush({ businessHours: [hours] });
     http.expectOne('/api/admin/blocked-periods').flush({ blockedPeriods: [] });
     http.expectOne(req=>req.url==='/api/admin/appointments' && req.params.get('date')===clinicDateKey()).flush(page([]));
-    const historical: AppointmentDetails={...item,startsAt:'2026-11-20T13:00:00.000Z',status:'CANCELLED'};
-    http.expectOne(req=>req.url==='/api/admin/appointments' && req.params.get('limit')==='100').flush(page([historical]));
-    expect(fixture.componentInstance.markedDates().has('2026-11-20')).toBe(true);
-    expect(fixture.componentInstance.dateRule()('2026-11-20')).toEqual({ kind: 'closed', disabled: false });
-    expect(fixture.componentInstance.dateRule()('2026-11-29')).toEqual({ kind: 'closed', disabled: true });
+    const sunday = addCalendarDays(clinicDateKey(), (7 - new Date(clinicDateKey() + 'T00:00:00Z').getUTCDay()) % 7);
+    flushCalendar([sunday]);
+    expect(fixture.componentInstance.markedDates().has(sunday)).toBe(true);
+    expect(fixture.componentInstance.dateRule()(sunday)).toEqual({ kind: 'closed', disabled: false });
+    expect(fixture.componentInstance.dateRule()(addCalendarDays(sunday, 7))).toEqual({ kind: 'closed', disabled: true });
   });
   it('classifies closed and fully blocked days without hiding registered appointments', () => {
     const monday = '2026-11-30';
@@ -210,10 +214,8 @@ describe('Administrative workflows', () => {
     http.expectOne('/api/admin/blocked-periods').flush({ blockedPeriods: [] });
     http.expectOne(req => req.url === '/api/admin/appointments' && req.params.has('date')).flush(page([]));
     expect(component.dateRule()('2026-11-29')?.disabled).toBe(false);
-    for (let n = 1; n <= 5; n++) {
-      http.expectOne(req => req.url === '/api/admin/appointments' && req.params.get('limit') === '100' && req.params.get('page') === String(n)).flush({appointments: [], pagination: {page:n,limit:100,total:501,totalPages:6}});
-    }
-    expect(component.markerNotice()).toContain('parciais');
+    http.expectOne(req => req.url === '/api/admin/appointments/calendar').flush({}, {status:503,statusText:'Unavailable'});
+    expect(component.markerNotice()).toContain('incompletos');
     expect(component.dateRule()('2026-11-29')?.disabled).toBe(false);
   });
   it('does not disable dates when the schedule read fails', () => {
@@ -223,10 +225,21 @@ describe('Administrative workflows', () => {
     const blocksRequest = http.expectOne('/api/admin/blocked-periods');
     hoursRequest.flush({ businessHours: [hours] });
     blocksRequest.flush({}, { status: 503, statusText: 'Unavailable' });
-    http.expectOne(req => req.url === '/api/admin/appointments' && req.params.get('limit') === '100').flush(page([]));
+    flushCalendar([]);
     http.expectOne(req => req.url === '/api/admin/appointments' && req.params.has('date')).flush(page([]));
     expect(component.dateRule()('2026-11-29')).toBeNull();
     expect(component.scheduleNotice()).toContain('Todas as datas');
+  });
+  it('combines search with date and status and requests server priority ordering', async () => {
+    const component = agenda().componentInstance;
+    component.setSearch('  Cliente  ');
+    await new Promise(resolve => setTimeout(resolve, 330));
+    const req = http.expectOne(r => r.url === '/api/admin/appointments' && r.params.get('search') === 'Cliente');
+    expect(req.request.params.get('sort')).toBe('priority');
+    expect(req.request.params.get('date')).toBe(clinicDateKey());
+    req.flush(page([item]));
+    component.setStatus('PENDING');
+    http.expectOne(r => r.url === '/api/admin/appointments' && r.params.get('search') === 'Cliente' && r.params.get('status') === 'PENDING').flush(page([item]));
   });
   it('normalizes prices and rejects invalid or nonexistent clinic-local timestamps', () => {
     expect(normalizePrice('0')).toBe('0.00'); expect(normalizePrice('123,45')).toBe('123.45'); expect(normalizePrice('1.234,56')).toBeNull();

@@ -17,3 +17,5 @@ app-status-badge { align-self: start; }
 @media(min-width:64rem){.booking{max-inline-size:64rem}.schedule-grid{grid-template-columns:minmax(18rem,1fr) minmax(0,1fr)}}
 
 .summary .summary-status{justify-content:flex-end}.summary-status dd{margin:0}a.ui-button{text-decoration:none}
+
+.slot-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); }

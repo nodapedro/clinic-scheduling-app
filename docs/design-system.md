@@ -600,3 +600,8 @@ References: Apple HIG Modality and Sheets; W3C APG Dialog (Modal) Pattern.
 - Closed days use muted disabled text; fully blocked dates use the existing neutral disabled-background token. Dates containing appointments retain the dot and remain selectable even when closed or blocked. Accessible labels describe schedule state and appointment presence. Days are not disabled on the basis of incomplete data.
 - Customer Sundays are disabled as a clinic-specific UI policy; the same restriction applies to manual entry and day arrows. Other dates remain governed by the existing selected-date availability request. The UI does not imply that all other days have available slots.
 - Retain the approved calendar composition, touch targets, month arrows, Today/All dates actions and responsive layouts. No palette or typography changes.
+
+
+## M7.4 — Operational scheduling UX
+
+Place the text search beside desktop status chips when space allows, wrapping below them on narrower widths. Retain the mobile disclosure and full-width search field. Use an accessible search label and an icon-button clear action. Show active appointments in server priority order, with cancelled/completed records under a separate History heading. Mark admin dates with appointment counts irrespective of the active list filter; use date-range coverage to avoid falsely disabling dates. Customer dates known to have no bookable slots are disabled, and a failed summary is not interpreted as unavailability. Preserve the Figma calendar, colors, manual entry, and day navigation. A refresh action reloads available dates and slots.

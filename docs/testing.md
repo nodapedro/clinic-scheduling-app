@@ -104,3 +104,8 @@ Database error diagnostics avoid logging SQL parameters and connection secrets.
 The expected baseline is 182 successful verification messages across all suites
 (179 previous checks plus three concurrency checks). This is not a code coverage
 percentage or a guarantee of production readiness.
+
+
+## M7.4 regression coverage
+
+Run `npm run build && npm test` in backend using the existing dedicated test database configuration, and `npm run build && npm test -- --watch=false` in frontend. New integration assertions cover ranged availability, Sunday closure even with configured hours, concurrent distinct-slot attempts at the future-active cap and release after cancellation, admin search and priority before pagination, grouped counts and role isolation. Frontend tests cover summary success/error, cancellation of obsolete service requests, search + status + date, and authoritative booking-limit feedback. Manually smoke-test both calendars, search, ordering across pages, two active reservations followed by a third rejection and cancellation release. No migration is required.

@@ -23,6 +23,7 @@ export interface AvailabilityInput {
   operatingPeriods: OperatingPeriod[];
   unavailablePeriods: TimeInterval[];
   now: Date;
+  firstOnly?: boolean;
 }
 
 export function intervalsOverlap(
@@ -73,6 +74,7 @@ export function calculateAvailableSlots(
   }
 
   const operatingIntervals: TimeInterval[] = [];
+  const openingMinutes: { opens: number; closes: number }[] = [];
 
   for (const period of operatingPeriods) {
     const startsAt = clinicTimeToUtc(
@@ -89,6 +91,7 @@ export function calculateAvailableSlots(
       continue;
     }
 
+    openingMinutes.push({ opens: timeToMinutes(period.opensAt), closes: timeToMinutes(period.closesAt) });
     operatingIntervals.push({
       startsAt,
       endsAt,
@@ -110,6 +113,7 @@ export function calculateAvailableSlots(
     minute < 1440;
     minute += schedulingConfig.slotIntervalMinutes
   ) {
+    if (!openingMinutes.some(period => minute >= period.opens && minute < period.closes)) continue;
     const startsAt = clinicTimeToUtc(date, minutesToTime(minute));
 
     if (!startsAt || startsAt.getTime() <= now.getTime()) {
@@ -139,6 +143,7 @@ export function calculateAvailableSlots(
 
     if (!isUnavailable) {
       slots.push(slot);
+      if (input.firstOnly) return slots;
     }
   }
 

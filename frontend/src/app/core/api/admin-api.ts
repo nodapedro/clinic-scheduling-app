@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api-client';
 import type {
-  AdministrativeStatus, AppointmentDetails, AppointmentListResponse, AppointmentQuery,
+  AdministrativeStatus, AppointmentDetails, AppointmentListResponse, AdminAppointmentQuery, DateRange, AppointmentCalendarResponse,
   BlockedPeriod, BusinessHours, CreateBlockedPeriodRequest, CreateBusinessHoursRequest,
   CreateServiceRequest, Service, UpdateBlockedPeriodRequest, UpdateBusinessHoursRequest, UpdateServiceRequest,
 } from './api-contracts';
@@ -21,7 +21,8 @@ export class AdminApi {
   blockedPeriod(id: string) { return this.api.get<{ blockedPeriod: BlockedPeriod }>(`/api/admin/blocked-periods/${encodeURIComponent(id)}`); }
   createBlockedPeriod(body: CreateBlockedPeriodRequest) { return this.api.post<{ blockedPeriod: BlockedPeriod }>('/api/admin/blocked-periods', body); }
   updateBlockedPeriod(id: string, body: UpdateBlockedPeriodRequest) { return this.api.patch<{ blockedPeriod: BlockedPeriod }>(`/api/admin/blocked-periods/${encodeURIComponent(id)}`, body); }
-  appointments(query: AppointmentQuery = {}) { return this.api.get<AppointmentListResponse>('/api/admin/appointments', { ...query }); }
+  appointments(query: AdminAppointmentQuery = {}) { return this.api.get<AppointmentListResponse>('/api/admin/appointments', { ...query }); }
+  calendar(query: DateRange) { return this.api.get<AppointmentCalendarResponse>('/api/admin/appointments/calendar', { ...query }); }
   appointment(id: string) { return this.api.get<{ appointment: AppointmentDetails }>(`/api/admin/appointments/${encodeURIComponent(id)}`); }
   updateAppointmentStatus(id: string, status: AdministrativeStatus) { return this.api.patch<{ appointment: AppointmentDetails }>(`/api/admin/appointments/${encodeURIComponent(id)}/status`, { status }); }
 }

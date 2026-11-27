@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { getAvailability } from "../controllers/availability.controller.js";
+import { getAvailability, getAvailableDates } from "../controllers/availability.controller.js";
 
 import { UserRole } from "../enums/user-role.enum.js";
 
@@ -10,7 +10,7 @@ import { requireRole } from "../middlewares/role.middleware.js";
 
 import { validateRequest } from "../middlewares/validate-request.middleware.js";
 
-import { availabilityQuerySchema } from "../validators/availability.schema.js";
+import { availabilityQuerySchema, availabilityDatesQuerySchema } from "../validators/availability.schema.js";
 
 export const availabilityRouter = Router();
 
@@ -24,3 +24,5 @@ availabilityRouter.get(
   validateRequest(availabilityQuerySchema, "query"),
   getAvailability,
 );
+
+availabilityRouter.get("/dates", validateRequest(availabilityDatesQuerySchema, "query"), getAvailableDates);

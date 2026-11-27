@@ -1,7 +1,7 @@
 import { addCalendarDays } from './clinic-format';
 
 export interface CalendarDayState {
-  kind: 'closed' | 'blocked';
+  kind: 'closed' | 'blocked' | 'unavailable';
   disabled: boolean;
 }
 export type CalendarDateRule = (day: string) => CalendarDayState | null;
@@ -28,4 +28,12 @@ export function findSelectableDate(start: string, step: -1 | 1, allowed: (day: s
     day = addCalendarDays(day, step);
   }
   return null;
+}
+
+/** Inclusive bounds for the visible month and its adjacent months. */
+export function adjacentMonthRange(month: string): { from: string; to: string } {
+  const first = new Date(`${month}-01T00:00:00Z`);
+  const start = new Date(first); start.setUTCMonth(start.getUTCMonth() - 1);
+  const end = new Date(first); end.setUTCMonth(end.getUTCMonth() + 2); end.setUTCDate(0);
+  return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) };
 }

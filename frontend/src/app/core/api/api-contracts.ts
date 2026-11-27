@@ -69,3 +69,9 @@ export interface Pagination { page: number; limit: number; total: number; totalP
 export interface AppointmentListResponse { appointments: AppointmentDetails[]; pagination: Pagination; }
 export interface ValidationDetail { field: string; code: string; }
 export interface ErrorResponse { error: { code: string; message: string; details?: ValidationDetail[] }; }
+
+export interface DateRange { from: string; to: string; }
+export interface AdminAppointmentQuery extends AppointmentQuery { search?: string; sort?: "priority" | "recent"; }
+export interface AppointmentCalendarResponse extends DateRange { timezone: string; days: { date: string; count: number }[]; }
+export interface AvailabilityDatesQuery extends DateRange { serviceId: string; }
+export interface AvailabilityDatesResponse extends AvailabilityDatesQuery { timezone: string; availableDates: string[]; }

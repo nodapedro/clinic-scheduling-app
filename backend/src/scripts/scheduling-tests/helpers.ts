@@ -48,6 +48,8 @@ interface AvailabilityBody {
   timezone?: string;
   durationMinutes?: number;
   slotIntervalMinutes?: number;
+  availableDates?: string[];
+  days?: { date: string; count: number }[];
   slots?: {
     startsAt: string;
     endsAt: string;

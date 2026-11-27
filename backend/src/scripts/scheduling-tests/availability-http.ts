@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { schedulingConfig } from "../../config/scheduling.js";
-import { addCalendarDays } from "../../utils/clinic-time.js";
+import { AppDataSource } from "../../config/data-source.js";
+import { BusinessHour } from "../../entities/business-hour.entity.js";
+import { addCalendarDays, getWeekday } from "../../utils/clinic-time.js";
 import { request, utc } from "./helpers.js";
 import type { SchedulingContext } from "./helpers.js";
 
@@ -70,6 +72,14 @@ export async function checkAvailabilityHttp({ baseUrl, customer, admin, date, to
 
   console.log("PASS: Invalid availability query parameters rejected.");
 
+  const range = `/api/availability/dates?serviceId=${serviceId}&from=${date}&to=${addCalendarDays(date, 1)}`;
+  const dates = await request(baseUrl, range, customer);
+  assert.equal(dates.status, 200);
+  assert.deepEqual(dates.data.availableDates, [date]);
+  assert.equal((await request(baseUrl, range)).status, 401);
+  assert.equal((await request(baseUrl, `/api/availability/dates?serviceId=${serviceId}&from=${date}&to=${today}`, customer)).status, 400);
+  console.log("PASS: Range availability uses the same slot rules and validates access and bounds.");
+
   // 12. Booking horizon.
 
   const outsideDates = [
@@ -123,6 +133,23 @@ export async function checkAvailabilityHttp({ baseUrl, customer, admin, date, to
   assert.deepEqual(closed.data.slots, []);
 
   console.log("PASS: Closed day returns an empty slot collection.");
+
+  const sunday = addCalendarDays(date, (7 - getWeekday(date)) % 7);
+  const sundayId = randomUUID();
+  const hours = AppDataSource.getRepository(BusinessHour);
+  await hours.insert({ id: sundayId, weekday: 0, opensAt: "08:00", closesAt: "18:00", isActive: true });
+  try {
+    const closedSunday = await request(baseUrl, availabilityPath(sunday), customer);
+    assert.equal(closedSunday.status, 200);
+    assert.deepEqual(closedSunday.data.slots, []);
+    const sundayDates = await request(baseUrl, `/api/availability/dates?serviceId=${serviceId}&from=${sunday}&to=${sunday}`, customer);
+    assert.equal(sundayDates.status, 200);
+    assert.deepEqual(sundayDates.data.availableDates, []);
+    const sundayBooking = await request(baseUrl, "/api/appointments", customer, "POST", {serviceId, startsAt: utc(sunday, "08:00").toISOString()});
+    assert.equal(sundayBooking.status, 409);
+    assert.equal(sundayBooking.data.error?.code, "APPOINTMENT_CONFLICT");
+  } finally { await hours.delete(sundayId); }
+  console.log("PASS: Sunday bookings are rejected even when operating hours exist.");
 
   // 14. Missing and inactive services.
 

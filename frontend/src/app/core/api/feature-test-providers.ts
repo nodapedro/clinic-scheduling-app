@@ -10,6 +10,7 @@ import type { AppointmentListResponse } from './api-contracts';
 export const featureTestProviders: Provider[] = [
   { provide: AdminApi, useValue: {
     appointments: () => of<AppointmentListResponse>({ appointments: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } }),
+    calendar: (range: {from: string; to: string}) => of({ ...range, timezone: "America/Sao_Paulo", days: [] }),
     services: () => of({ services: [] }), businessHours: () => of({ businessHours: [] }), blockedPeriods: () => of({ blockedPeriods: [] }),
   } },
   { provide: ClinicApi, useValue: { services: () => of({ services: [] }) } },

@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   createAppointment,
   listAppointments,
+  getAppointmentCalendar,
   getAppointment,
   cancelAppointment,
   updateAppointmentStatus,
@@ -19,6 +20,8 @@ import { idParamsSchema } from "../validators/common.schema.js";
 import {
   createAppointmentSchema,
   appointmentListQuerySchema,
+  adminAppointmentListQuerySchema,
+  appointmentCalendarQuerySchema,
   updateAppointmentStatusSchema,
   cancelAppointmentSchema,
 } from "../validators/appointment.schema.js";
@@ -58,9 +61,11 @@ adminAppointmentRouter.use(requireAuth, requireRole(UserRole.ADMIN));
 
 adminAppointmentRouter.get(
   "/",
-  validateRequest(appointmentListQuerySchema, "query"),
+  validateRequest(adminAppointmentListQuerySchema, "query"),
   listAppointments,
 );
+
+adminAppointmentRouter.get("/calendar", validateRequest(appointmentCalendarQuerySchema, "query"), getAppointmentCalendar);
 
 adminAppointmentRouter.get(
   "/:id",

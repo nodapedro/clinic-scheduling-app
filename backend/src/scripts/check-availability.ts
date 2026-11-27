@@ -64,7 +64,8 @@ async function checkIntegration(): Promise<void> {
 
   const today = getClinicDate();
 
-  const date = addCalendarDays(today, 1);
+  const tomorrow = addCalendarDays(today, 1);
+  const date = getWeekday(tomorrow) === 0 ? addCalendarDays(tomorrow, 1) : tomorrow;
 
   const weekday = getWeekday(date);
 
@@ -287,7 +288,11 @@ async function checkIntegration(): Promise<void> {
     };
 
     await checkAvailabilityHttp(context);
+    // Keep the original availability fixtures, but leave the customer one remaining booking allowance.
+    await AppDataSource.query("UPDATE appointments SET customer_id = $1 WHERE id = $2", [otherCustomerId, appointmentIds[0]]);
     const { appointment, secondCustomerSession } = await checkAppointmentCreation(context);
+    // Management regression checks exercise existing records, including legacy customers above the new cap.
+    await AppDataSource.query("UPDATE appointments SET customer_id = $1 WHERE id = $2", [customerId, appointmentIds[0]]);
     const management = await checkAppointmentManagement(context, appointment, secondCustomerSession);
     await checkResourceOwnership(context, appointment, management);
     await checkSchedulingConcurrency(context);

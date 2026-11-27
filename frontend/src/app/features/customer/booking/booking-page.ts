@@ -1,5 +1,5 @@
 import { customerBookingDateRule } from './booking-date-policy';
-import { findSelectableDate, validDateKey } from '../../../shared/utils/calendar-date';
+import { findSelectableDate, validDateKey, type CalendarDateRule } from '../../../shared/utils/calendar-date';
 import { CalendarPicker } from '../../../shared/components/calendar-picker/calendar-picker';
 import { ChoicePicker } from '../../../shared/components/choice-picker/choice-picker';
 import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
@@ -28,6 +28,11 @@ export class BookingPage {
   private readonly scheduling = inject(SchedulingApi);
   private readonly destroy = inject(DestroyRef);
   private slotsRequest?: Subscription;
+  private datesRequest?: Subscription;
+  private readonly dateSnapshot = signal<ReadonlySet<string> | null>(null);
+  readonly datesNotice = signal('');
+  readonly datesLoading = signal(false);
+  readonly limitReached = signal(false);
   readonly services = signal<Service[]>([]);
   readonly servicesLoading = signal(false);
   readonly servicesError = signal('');
@@ -36,8 +41,11 @@ export class BookingPage {
   readonly service = computed(() => this.services().find(s => s.id === this.serviceId()));
   readonly today = clinicDateKey();
   readonly lastDate = addCalendarDays(this.today, 60);
-  readonly dateRule = customerBookingDateRule;
-  readonly date = signal(findSelectableDate(this.today, 1, day => !this.dateRule(day)?.disabled, this.today, this.lastDate) ?? this.today);
+  readonly dateRule = computed<CalendarDateRule>(() => {
+    const snapshot = this.dateSnapshot();
+    return day => customerBookingDateRule(day) ?? (snapshot && day >= this.today && day <= this.lastDate && !snapshot.has(day) ? { kind: 'unavailable', disabled: true } : null);
+  });
+  readonly date = signal(findSelectableDate(this.today, 1, day => !customerBookingDateRule(day)?.disabled, this.today, this.lastDate) ?? this.today);
   readonly slots = signal<TimeSlot[]>([]);
   readonly slotsLoading = signal(false);
   readonly slotsError = signal('');
@@ -65,17 +73,36 @@ export class BookingPage {
 
   chooseService(id: string): void {
     if (this.submitting() || this.reviewing() || this.uncertain()) return;
-    this.serviceId.set(id);
-    this.loadSlots();
+    if (id === this.serviceId()) return;
+    this.serviceId.set(id); this.limitReached.set(false);
+    this.loadSlots(); this.loadDates();
   }
 
   chooseDate(date: string): void {
     if (this.submitting() || this.reviewing() || this.uncertain()) return;
-    if (!validDateKey(date) || date < clinicDateKey() || date > this.lastDate || this.dateRule(date)?.disabled) return;
+    if (!validDateKey(date) || date < clinicDateKey() || date > this.lastDate || this.dateRule()(date)?.disabled) return;
     this.date.set(date);
     this.loadSlots();
   }
 
+  refreshAvailability(): void { this.loadSlots(); this.loadDates(); }
+
+  loadDates(): void {
+    this.datesRequest?.unsubscribe(); this.dateSnapshot.set(null); this.datesNotice.set(''); this.datesLoading.set(false);
+    if (!this.service()) return;
+    this.datesLoading.set(true);
+    this.datesRequest = this.scheduling.availableDates({ serviceId: this.serviceId(), from: clinicDateKey(), to: this.lastDate })
+      .pipe(takeUntilDestroyed(this.destroy)).subscribe({
+        next: response => {
+          const available = new Set(response.availableDates);
+          // The latest single-day result, if already received, wins over a range snapshot.
+          if (!this.slotsLoading() && !this.slotsError()) {
+            if (this.slots().length) available.add(this.date()); else available.delete(this.date());
+          }
+          this.dateSnapshot.set(available); this.datesLoading.set(false);
+        }, error: () => { this.datesLoading.set(false); this.datesNotice.set('Não foi possível consultar todos os dias. Selecione uma data para verificar os horários.'); }
+      });
+  }
   loadSlots(): void {
     if (this.submitting() || this.uncertain()) return;
     this.slotsRequest?.unsubscribe();
@@ -85,13 +112,14 @@ export class BookingPage {
     this.slotsLoading.set(false);
     if (!this.service()) return;
     const date = this.date();
-    if (!validDateKey(date) || date < clinicDateKey() || date > this.lastDate || this.dateRule(date)?.disabled) {
+    if (!validDateKey(date) || date < clinicDateKey() || date > this.lastDate || customerBookingDateRule(date)?.disabled) {
       this.slotsError.set('Escolha uma data dentro do período disponível para agendamento.');
       return;
     }
     this.slotsLoading.set(true);
     this.slotsRequest = this.scheduling.availability({ serviceId: this.serviceId(), date }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: response => { this.slots.set(response.slots); this.slotsLoading.set(false); },
+      next: response => { this.slots.set(response.slots); this.slotsLoading.set(false);
+        this.dateSnapshot.update(snapshot => { if (!snapshot) return null; const updated = new Set(snapshot); if (response.slots.length) updated.add(date); else updated.delete(date); return updated; }); },
       error: cause => { this.slotsError.set(normalizeApiError(cause).message); this.slotsLoading.set(false); },
     });
   }
@@ -114,8 +142,8 @@ export class BookingPage {
   confirm(): void {
     const slot = this.selected();
     const service = this.service();
-    if (!slot || !service || !this.reviewing() || this.submitting() || this.uncertain() || this.created()) return;
-    if (this.dateRule(clinicDateKey(new Date(slot.startsAt)))?.disabled) {
+    if (!slot || !service || !this.reviewing() || this.submitting() || this.uncertain() || this.limitReached() || this.created()) return;
+    if (customerBookingDateRule(clinicDateKey(new Date(slot.startsAt)))?.disabled) {
       this.reviewing.set(false); this.submitError.set('Não há atendimento aos domingos. Escolha outra data.'); this.loadSlots(); return;
     }
     this.submitting.set(true);
@@ -129,12 +157,14 @@ export class BookingPage {
         // A lost response may follow a committed write. Never repeat it automatically.
         if (error.status === 0 || error.status >= 500 || error.code === 'INVALID_RESPONSE') {
           this.uncertain.set(true);
+        } else if (error.code === 'APPOINTMENT_LIMIT_REACHED') {
+          this.limitReached.set(true);
         } else if (['APPOINTMENT_CONFLICT', 'VALIDATION_ERROR', 'SERVICE_NOT_FOUND'].includes(error.code)) {
           this.reviewing.set(false);
           if (error.code === 'SERVICE_NOT_FOUND') {
             this.serviceId.set(''); this.loadServices();
           }
-          this.loadSlots();
+          this.loadSlots(); this.loadDates();
         }
       },
     });

@@ -23,6 +23,13 @@ const pageResponse = (items: AppointmentDetails[], page = 1, totalPages = 1) => 
 function expectAvailability(http: HttpTestingController, id: string, day: string) {
   return http.expectOne(req => req.url === '/api/availability' && req.params.get('serviceId') === id && req.params.get('date') === day);
 }
+function expectDates(http: HttpTestingController, id: string) {
+  return http.expectOne(req => req.url === '/api/availability/dates' && req.params.get('serviceId') === id);
+}
+function flushDates(http: HttpTestingController, id: string, dates: string[]) {
+  const req = expectDates(http, id);
+  req.flush({ serviceId:id, from:req.request.params.get('from'), to:req.request.params.get('to'), timezone:'America/Sao_Paulo', availableDates: dates });
+}
 function availability(id: string, day: string, slots: TimeSlot[] = [slot]) {
   return { serviceId: id, date: day, timezone: 'America/Sao_Paulo', durationMinutes: 60, slotIntervalMinutes: 15, slots };
 }
@@ -46,6 +53,7 @@ describe('Customer booking and catalogue', () => {
     component.chooseDate(date);
     component.chooseService(service.id);
     expectAvailability(http, service.id, date).flush(availability(service.id, date));
+    flushDates(http, service.id, [date]);
     component.chooseSlot(slotFrom(component));
     component.review();
     fixture.detectChanges();
@@ -79,11 +87,13 @@ describe('Customer booking and catalogue', () => {
     component.chooseDate(date);
     component.chooseService(service.id);
     const previous = expectAvailability(http, service.id, date);
+    const previousDates = expectDates(http, service.id);
     component.chooseService(other.id);
-    expect(previous.cancelled).toBe(true);
+    expect(previous.cancelled).toBe(true); expect(previousDates.cancelled).toBe(true);
     expectAvailability(http, other.id, date).flush(availability(other.id, date));
     component.chooseSlot(slotFrom(component));
     const nextDate = findSelectableDate(addCalendarDays(date, 1), 1, day => !customerBookingDateRule(day)?.disabled)!;
+    flushDates(http, other.id, [date, nextDate]);
     component.chooseDate(nextDate);
     expect(component.selected()).toBeNull();
     expectAvailability(http, other.id, nextDate).flush(availability(other.id, nextDate, []));
@@ -94,6 +104,7 @@ describe('Customer booking and catalogue', () => {
     component.chooseDate(date);
     component.chooseService(service.id);
     expectAvailability(http, service.id, date).flush(availability(service.id, date));
+    flushDates(http, service.id, [date]);
     const sunday = findSelectableDate(date, 1, day => weekdayOf(day) === 0)!;
     component.chooseDate(sunday);
     expect(component.date()).toBe(date);
@@ -120,13 +131,30 @@ describe('Customer booking and catalogue', () => {
     component.confirm(); http.expectOne(CSRF_URL).flush({ csrfToken: token });
     http.expectOne('/api/appointments').flush({ error: { code: 'APPOINTMENT_CONFLICT' } }, { status: 409, statusText: 'Conflict' });
     expectAvailability(http, service.id, date).flush(availability(service.id, date, []));
+    flushDates(http, service.id, []);
     fixture.detectChanges();
     expect(component.selected()).toBeNull();
     expect(component.reviewing()).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Este horário não está mais disponível');
     http.expectNone('/api/appointments');
   });
-  it('does not repeat an uncertain booking write', () => {
+  it('disables known unavailable dates and leaves unknown dates selectable after a range failure', () => {
+    const component = booking().componentInstance;
+    component.chooseDate(date); component.chooseService(service.id);
+    expectAvailability(http, service.id, date).flush(availability(service.id, date));
+    flushDates(http, service.id, [date]);
+    const next = findSelectableDate(addCalendarDays(date, 1), 1, day => !customerBookingDateRule(day)?.disabled)!;
+    expect(component.dateRule()(next)?.disabled).toBe(true);
+    component.loadDates(); expectDates(http, service.id).flush({}, {status:503,statusText:'Unavailable'});
+    expect(component.dateRule()(next)).toBeNull();
+  });
+  it('shows the authoritative booking limit and prevents an immediate duplicate submission', () => {
+    const component = choose(booking()); component.confirm(); http.expectOne(CSRF_URL).flush({csrfToken:token});
+    http.expectOne('/api/appointments').flush({error:{code:'APPOINTMENT_LIMIT_REACHED'}}, {status:409,statusText:'Conflict'});
+    expect(component.limitReached()).toBe(true); expect(component.submitError()).toContain('limite');
+    component.confirm(); http.expectNone('/api/appointments');
+  });
+  it('does not repeat an uncertain booking write' , () => {
     const fixture = booking(); const component = choose(fixture);
     component.confirm(); http.expectOne(CSRF_URL).flush({ csrfToken: token });
     http.expectOne('/api/appointments').flush({ error: { code: 'INTERNAL_SERVER_ERROR' } }, { status: 500, statusText: 'Server error' });

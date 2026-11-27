@@ -3,9 +3,9 @@ import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
 import { IconButton } from '../../shared/components/icon-button/icon-button';
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged, forkJoin, Subject, Subscription } from 'rxjs';
 import { AdminApi } from '../../core/api/admin-api';
-import type { AdministrativeStatus, AppointmentDetails, AppointmentStatus, BlockedPeriod, BusinessHours, Pagination } from '../../core/api/api-contracts';
+import type { AdministrativeStatus, AppointmentDetails, AppointmentStatus, BlockedPeriod, BusinessHours, Pagination, DateRange } from '../../core/api/api-contracts';
 import { normalizeApiError } from '../../core/api/api-error';
 import { Button } from '../../shared/components/button/button';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
@@ -16,7 +16,7 @@ import { clinicDateKey, formatClinicDate, formatClinicTime, formatPrice } from '
 import { formatPhone } from '../../shared/utils/format-phone';
 import { allowedActions } from './admin-format';
 import { createAgendaDateRule } from './agenda-date-policy';
-import { type CalendarDateRule, validDateKey } from '../../shared/utils/calendar-date';
+import { type CalendarDateRule, adjacentMonthRange, validDateKey } from '../../shared/utils/calendar-date';
 
 @Component({ selector: 'app-admin-agenda', imports: [CalendarPicker, UiIcon, IconButton, Button, EmptyState, LoadingIndicator, StatusBadge], templateUrl: './agenda-page.html', styleUrl: './agenda-page.scss', host: { '(document:click)': 'onFilterOutsideClick($event)' } })
 export class AgendaPage {
@@ -27,11 +27,23 @@ export class AgendaPage {
   private markersRequest?: Subscription;
   private scheduleRequest?: Subscription;
   private readonly schedule = signal<{ hours: BusinessHours[]; blocks: BlockedPeriod[] } | null>(null);
-  private readonly completeAppointmentIndex = signal(false);
+  private readonly markerRange = signal<DateRange | null>(null);
+  private pendingMarkerRange: DateRange | null = null;
+  private visibleMonth = clinicDateKey().slice(0, 7);
+  readonly search = signal('');
+  private appliedSearch = '';
+  private readonly searchChanges = new Subject<string>();
+  readonly isHistory = (item: AppointmentDetails) => item.status === 'CANCELLED' || item.status === 'COMPLETED';
+  readonly activeItems = computed(() => this.items().filter(item => !this.isHistory(item)));
+  readonly historyItems = computed(() => this.items().filter(item => this.isHistory(item)));
   readonly scheduleNotice = signal('');
   readonly dateRule = computed<CalendarDateRule>(() => {
     const schedule = this.schedule();
-    return schedule ? createAgendaDateRule(schedule.hours, schedule.blocks, this.markedDates(), this.completeAppointmentIndex()) : () => null;
+    const range = this.markerRange();
+    if (!schedule) return () => null;
+    const known = createAgendaDateRule(schedule.hours, schedule.blocks, this.markedDates(), true);
+    const unknown = createAgendaDateRule(schedule.hours, schedule.blocks, this.markedDates(), false);
+    return day => range && day >= range.from && day <= range.to ? known(day) : unknown(day);
   });
   readonly markedDates = signal<ReadonlySet<string>>(new Set());
   readonly markerNotice = signal('');
@@ -58,8 +70,17 @@ export class AgendaPage {
   readonly formatPhone = formatPhone;
   readonly allowedActions = allowedActions;
   readonly actionLabels: Record<AdministrativeStatus, string> = { CONFIRMED: 'Confirmar', CANCELLED: 'Cancelar', COMPLETED: 'Concluir' };
-  constructor() { this.refreshSchedule(); this.refreshMarkers(); this.load(); }
-  refresh(): void { if (!this.busy()) { this.refreshSchedule(); this.refreshMarkers(); this.load(); } }
+  constructor() {
+    this.searchChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroy)).subscribe(value => {
+      if (value === this.search().trim() && value !== this.appliedSearch && !this.busy()) this.load();
+    });
+    this.refreshSchedule(); this.refreshMarkers(this.today.slice(0, 7)); this.load();
+  }
+  setSearch(value: string): void {
+    if (this.busy()) return;
+    this.search.set(value.slice(0, 100)); this.searchChanges.next(this.search().trim());
+  }
+  refresh(): void { if (!this.busy()) { this.refreshSchedule(); this.refreshMarkers(this.visibleMonth, true); this.load(); } }
   private refreshSchedule(): void {
     this.scheduleRequest?.unsubscribe();
     this.schedule.set(null); this.scheduleNotice.set('');
@@ -69,21 +90,21 @@ export class AgendaPage {
         error: () => this.scheduleNotice.set('Não foi possível consultar expediente e bloqueios. Todas as datas continuam acessíveis.'),
       });
   }
-  refreshMarkers(): void {
-    this.markersRequest?.unsubscribe(); this.completeAppointmentIndex.set(false); this.markedDates.set(new Set()); this.markerNotice.set('');
-    const loadPage = (page: number): void => {
-      this.markersRequest = this.api.appointments({page, limit:100}).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-        next: response => {
-          this.markedDates.update(previous => new Set([...previous, ...response.appointments.map(item => clinicDateKey(new Date(item.startsAt)))]));
-          if (page < response.pagination.totalPages && page < 5) loadPage(page + 1);
-          else if (page < response.pagination.totalPages) this.markerNotice.set('Indicadores parciais: consulte qualquer data para conferir.');
-          else this.completeAppointmentIndex.set(true);
-        }, error: () => this.markerNotice.set('Indicadores incompletos: todas as datas continuam acessíveis.')
-      });
-    };
-    loadPage(1);
+  refreshMarkers(month: string, force = false): void {
+    this.visibleMonth = month;
+    const range = adjacentMonthRange(month);
+    const current = this.markerRange() ?? this.pendingMarkerRange;
+    if (!force && current && month >= current.from.slice(0, 7) && month <= current.to.slice(0, 7)) return;
+    this.markersRequest?.unsubscribe(); this.markerRange.set(null); this.pendingMarkerRange = range; this.markedDates.set(new Set()); this.markerNotice.set('');
+    this.markersRequest = this.api.calendar(range).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: response => {
+        this.pendingMarkerRange = null;
+        this.markedDates.update(previous => new Set([...previous, ...response.days.map(day => day.date)]));
+        this.markerRange.set(range);
+      }, error: () => { this.pendingMarkerRange = null; this.markerNotice.set('Indicadores incompletos: todas as datas continuam acessíveis.'); }
+    });
   }
-  setDate(value: string): void { if (!this.busy() && (!value || (validDateKey(value) && !this.dateRule()(value)?.disabled))) { this.date.set(value); this.load(); } }
+  setDate(value: string): void { if (!this.busy() && (!value || (validDateKey(value) && !this.dateRule()(value)?.disabled))) { this.date.set(value); this.refreshMarkers((value || this.today).slice(0, 7)); this.load(); } }
   toggleFilter(): void { if (!this.busy()) this.filterOpen.update(open => !open); }
   closeFilter(restoreFocus = false): void {
     if (!this.filterOpen()) return;
@@ -108,7 +129,8 @@ export class AgendaPage {
   load(page = 1): void {
     if (this.busy()) return;
     this.closeFilter(); this.request?.unsubscribe(); this.loading.set(true); this.error.set(''); this.selection.set(null); this.actionError.set(''); this.items.set([]); this.pagination.set(null);
-    this.request = this.api.appointments({ date: this.date() || undefined, status: this.status() || undefined, page, limit: 20 }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.appliedSearch = this.search().trim();
+    this.request = this.api.appointments({ date: this.date() || undefined, status: this.status() || undefined, search: this.appliedSearch || undefined, sort: "priority", page, limit: 20 }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: response => {
         if (page > Math.max(1, response.pagination.totalPages) && !response.appointments.length) { this.load(Math.max(1, response.pagination.totalPages)); return; }
         this.markedDates.update(previous => new Set([...previous, ...response.appointments.map(item => clinicDateKey(new Date(item.startsAt)))])); this.items.set(response.appointments); this.pagination.set(response.pagination); this.loading.set(false);

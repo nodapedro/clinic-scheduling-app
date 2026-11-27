@@ -359,6 +359,7 @@ directly to end users.
 | 409         | EMAIL_ALREADY_EXISTS                  |
 | 409         | DUPLICATE_RESOURCE                    |
 | 409         | APPOINTMENT_CONFLICT                  |
+| 409         | APPOINTMENT_LIMIT_REACHED             |
 | 409         | INVALID_APPOINTMENT_STATUS_TRANSITION |
 | 409         | APPOINTMENT_CANCELLATION_NOT_ALLOWED  |
 | 409         | APPOINTMENT_ALREADY_ENDED             |
@@ -1690,9 +1691,7 @@ GET /api/admin/appointments?date=2026-12-10
 
 GET /api/admin/appointments?page=1&limit=20
 
-Appointments are ordered by start timestamp in
-descending order, with the identifier as a
-deterministic tie-breaker.
+Customer appointments retain descending start-time order. The admin endpoint additionally accepts `search` (trimmed, 1–100 characters) and `sort` (`priority`, default; or `recent`). Search matches customer name and service name by literal case-insensitive substring with Portuguese accent folding, or phone digits when the query is a formatted number. Filters and search are applied together before counting and pagination. Parameters are bound, not interpolated into SQL. `priority` orders active in-progress appointments first, then future active appointments earliest first, then unresolved ended appointments newest first, then cancelled/completed appointments newest first. All ties use the appointment ID. `recent` sorts all by descending start time. Customer routes reject these admin-only parameters.
 
 ### List Response
 
@@ -1999,3 +1998,18 @@ Appointment management does not currently support:
 
 Cancelled appointments remain accessible
 as historical records.
+
+
+## Scheduling evolution — operational calendar and booking policy
+
+### GET /api/availability/dates
+
+Authenticated CUSTOMER or ADMIN. Required `serviceId` UUID, `from` and `to` clinic-local YYYY-MM-DD, inclusive. Maximum 61 dates, within today through today + 60 days. Returns 200 `{ serviceId, from, to, timezone, availableDates: string[] }`. `availableDates` contains only dates with at least one bookable slot for the service. One repeatable-read snapshot loads the service, active weekly hours, overlapping active blocks and active appointments; the same slot calculation as the single-day endpoint is used, stopping at the first available slot. Empty results are successful; HTTP errors do not mean unavailability. Sunday is closed for new bookings regardless of registered hours. The single-day endpoint and transactional booking validation enforce the same closure. Existing reservations are not cancelled or modified.
+
+### GET /api/admin/appointments/calendar
+
+ADMIN only. Required `from` and `to`, inclusive clinic-local YYYY-MM-DD, maximum 366 days; no booking horizon restriction. Returns 200 `{ from, to, timezone, days: [{ date, count }] }`. Counts include every appointment status, grouped by local start date; dates with no records are omitted. No personal information, search or status filter is included. Calendar markers do not guarantee that a date is bookable. Both summary endpoints use Cache-Control: no-store.
+
+### Future booking cap
+
+A customer may hold at most two future PENDING/CONFIRMED appointments, regardless of service. Future means `starts_at > now`; ended/in-progress, CANCELLED and COMPLETED appointments do not count. The cap is checked inside the existing READ COMMITTED booking transaction after acquiring the shared scheduling advisory lock, before insertion. A rejected otherwise available reservation returns HTTP 409 `APPOINTMENT_LIMIT_REACHED`. Cancellation releases capacity. Existing appointments over the cap remain intact; no migration or data rewrite is required. POST still recomputes actual slot availability under the lock, and simultaneous writes cannot bypass the cap.

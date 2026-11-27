@@ -26,7 +26,7 @@
       }
       <p class="text-muted">Aguardará confirmação da clínica. Horário de Brasília.</p>
       @if (submitError()) { <p class="error" role="alert">{{ submitError() }}</p> }
-      @if (uncertain()) {
+      @if (limitReached()) { <a class="ui-button" data-variant="primary" data-size="standard" routerLink="/customer">Meus agendamentos</a> } @else if (uncertain()) {
         <p>Não foi possível confirmar o resultado da solicitação. Consulte seus agendamentos antes de tentar novamente.</p>
         <a class="text-link" routerLink="/customer">Consultar meus agendamentos</a>
       } @else {
@@ -41,8 +41,10 @@
         <app-choice-picker label="Procedimento" placeholder="Selecione um procedimento" [options]="serviceOptions()" [value]="serviceId()" (valueChange)="chooseService($event)" />
         @if (service(); as item) {
           <div class="service-info"><span>{{ item.durationMinutes }} min</span><strong>{{ formatPrice(item.price) }}</strong></div>
-          <div class="schedule-grid"><div class="date-panel"><app-calendar-picker [inlineDesktop]="true" [dateRule]="dateRule" [value]="date()" [min]="today" [max]="lastDate" (valueChange)="chooseDate($event)" /></div><div class="slot-panel stack">
-          <h2>Horários disponíveis</h2>
+          @if (datesLoading()) { <p class="text-caption text-muted" role="status">Consultando datas disponíveis…</p> }
+          @if (datesNotice()) { <p class="text-caption text-muted" role="status">{{ datesNotice() }}</p> }
+          <div class="schedule-grid"><div class="date-panel"><app-calendar-picker [inlineDesktop]="true" [dateRule]="dateRule()" [value]="date()" [min]="today" [max]="lastDate" (valueChange)="chooseDate($event)" /></div><div class="slot-panel stack">
+          <div class="slot-heading"><h2>Horários disponíveis</h2><button appButton type="button" size="compact" variant="secondary" [disabled]="datesLoading() || slotsLoading()" (click)="refreshAvailability()">Atualizar</button></div>
           <p class="text-caption text-muted">Horário de Brasília</p>
           @if (slotsLoading()) { <app-loading-indicator label="Consultando horários…" /> }
           @else if (slotsError()) { <p class="error" role="alert">{{ slotsError() }}</p><button appButton variant="secondary" type="button" (click)="loadSlots()">Consultar novamente</button> }

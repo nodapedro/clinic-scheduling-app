@@ -218,6 +218,17 @@ export async function checkAppointmentCreation({ baseUrl, customer, admin, date,
 
   const secondCustomerSession = await login(baseUrl, customerEmail, password);
 
+  const limitRace = await Promise.all([
+    book({serviceId, startsAt: utc(date, "08:00").toISOString()}, customer),
+    book(bookingInput, secondCustomerSession),
+  ]);
+  assert.deepEqual(limitRace.map(result => result.status).sort(), [201, 409]);
+  assert.equal(limitRace.find(result => result.status === 409)?.data.error?.code, "APPOINTMENT_LIMIT_REACHED");
+  const temporary = limitRace.find(result => result.status === 201)?.data.appointment;
+  assert.ok(temporary);
+  const cancelled = await request(baseUrl, `/api/appointments/${temporary.id}/cancel`, customer, "PATCH", {});
+  assert.equal(cancelled.status, 200);
+
   const bookingResults = await Promise.all([
     book(bookingInput, customer),
     book(bookingInput, secondCustomerSession),
@@ -256,6 +267,10 @@ export async function checkAppointmentCreation({ baseUrl, customer, admin, date,
   assert.equal(appointment.priceSnapshot, "120.00");
 
   assert.equal(appointment.durationSnapshot, 60);
+
+  // The second booking succeeded with the cancelled fixture still in the database.
+  await AppDataSource.query("DELETE FROM appointments WHERE id = $1", [temporary.id]);
+  console.log("PASS: Concurrent distinct slots respect the customer limit; cancellation releases capacity.");
 
   const persistedBookings = await AppDataSource.query(
     `

@@ -14,12 +14,15 @@ import type { PublicUser } from "../types/auth.types.js";
 import type {
   CreateAppointmentInput,
   AppointmentListQuery,
+  AdminAppointmentListQuery,
+  AppointmentCalendarQuery,
   UpdateAppointmentStatusInput,
 } from "../validators/appointment.schema.js";
 import type {
   AppointmentResponse,
   AppointmentDetailsResponse,
   AppointmentListResponse,
+  AppointmentCalendarResponse,
 } from "../types/appointment.types.js";
 
 const APPOINTMENT_DETAILS_SELECT = `
@@ -146,6 +149,15 @@ export class AppointmentService {
       }
 
       this.validateStart(slot.startsAt, new Date());
+      // The existing transaction-wide scheduling lock serializes all booking writes.
+      const counts = await manager.query(
+        `SELECT COUNT(*)::int AS total FROM appointments
+         WHERE customer_id = $1 AND status IN ('PENDING', 'CONFIRMED') AND starts_at > $2`,
+        [customerId, new Date()],
+      ) as { total: number }[];
+      if (counts[0].total >= schedulingConfig.maxActiveFutureAppointments) {
+        throw new AppError(409, "APPOINTMENT_LIMIT_REACHED", "The maximum number of future active appointments has been reached.");
+      }
 
       const appointments = (await manager.query(
         `
@@ -183,14 +195,17 @@ export class AppointmentService {
 
   async list(
     actor: PublicUser,
-    input: AppointmentListQuery,
+    input: AppointmentListQuery | AdminAppointmentListQuery,
   ): Promise<AppointmentListResponse> {
     const customerId = this.resolveCustomerScope(actor);
+    const search = actor.role === UserRole.ADMIN && "search" in input ? input.search ?? null : null;
+    const priority = actor.role === UserRole.ADMIN && (!("sort" in input) || input.sort === "priority");
     const parameters = [
       customerId,
       input.status ?? null,
       input.date ?? null,
       schedulingConfig.timezone,
+      search,
     ];
     const conditions = `
       WHERE ($1::uuid IS NULL OR a.customer_id = $1::uuid)
@@ -202,11 +217,22 @@ export class AppointmentService {
             AND a.starts_at < (($3::date + 1)::timestamp AT TIME ZONE $4::text)
           )
         )
+        AND ($5::text IS NULL OR
+          strpos(translate(lower(u.full_name || ' ' || s.name), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc'),
+                 translate(lower($5::text), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc')) > 0
+          OR ($5::text ~ '^[0-9 ()+.-]+$' AND regexp_replace($5::text, '[^0-9]', '', 'g') <> ''
+              AND strpos(regexp_replace(u.phone, '[^0-9]', '', 'g'), regexp_replace($5::text, '[^0-9]', '', 'g')) > 0))
     `;
+    const ordering = priority ? `
+      CASE WHEN a.status IN ('PENDING','CONFIRMED') AND a.starts_at <= CURRENT_TIMESTAMP AND a.ends_at > CURRENT_TIMESTAMP THEN 0
+           WHEN a.status IN ('PENDING','CONFIRMED') AND a.starts_at > CURRENT_TIMESTAMP THEN 1
+           WHEN a.status IN ('PENDING','CONFIRMED') THEN 2 ELSE 3 END,
+      CASE WHEN a.status IN ('PENDING','CONFIRMED') AND a.ends_at > CURRENT_TIMESTAMP THEN a.starts_at END ASC,
+      a.starts_at DESC, a.id DESC` : 'a.starts_at DESC, a.id DESC';
 
     return AppDataSource.transaction("REPEATABLE READ", async (manager) => {
       const counts = (await manager.query(
-        `SELECT COUNT(*) AS total FROM appointments a ${conditions}`,
+        `SELECT COUNT(*) AS total FROM appointments a JOIN services s ON s.id = a.service_id JOIN user_accounts u ON u.id = a.customer_id ${conditions}`,
         parameters,
       )) as { total: string }[];
       const total = Number(counts[0].total);
@@ -215,8 +241,8 @@ export class AppointmentService {
         `
           ${APPOINTMENT_DETAILS_SELECT}
           ${conditions}
-          ORDER BY a.starts_at DESC, a.id DESC
-          LIMIT $5 OFFSET $6
+          ORDER BY ${ordering}
+          LIMIT $6 OFFSET $7
         `,
         [...parameters, input.limit, offset],
       )) as AppointmentDetailsResponse[];
@@ -231,6 +257,19 @@ export class AppointmentService {
         },
       };
     });
+  }
+
+  async calendar(actor: PublicUser, input: AppointmentCalendarQuery): Promise<AppointmentCalendarResponse> {
+    this.requireActorRole(actor, UserRole.ADMIN);
+    const days = await AppDataSource.manager.query(
+      `SELECT to_char(a.starts_at AT TIME ZONE $3::text, 'YYYY-MM-DD') AS date, COUNT(*)::int AS count
+       FROM appointments a
+       WHERE a.starts_at >= ($1::date::timestamp AT TIME ZONE $3::text)
+         AND a.starts_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
+       GROUP BY 1 ORDER BY 1`,
+      [input.from, input.to, schedulingConfig.timezone],
+    ) as { date: string; count: number }[];
+    return { ...input, timezone: schedulingConfig.timezone, days };
   }
 
   private appointmentNotFound(): AppError {

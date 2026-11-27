@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { calendarRangeFields, validCalendarRange } from "./calendar-range.schema.js";
 
 import { AppointmentStatus } from "../enums/appointment-status.enum.js";
 import { uuidSchema } from "./common.schema.js";
@@ -87,3 +88,11 @@ export type AppointmentListQuery = z.infer<typeof appointmentListQuerySchema>;
 export type UpdateAppointmentStatusInput = z.infer<
   typeof updateAppointmentStatusSchema
 >;
+
+export const adminAppointmentListQuerySchema = appointmentListQuerySchema.extend({
+  search: z.string().trim().min(1).max(100).optional(),
+  sort: z.enum(["priority", "recent"]).default("priority"),
+});
+export type AdminAppointmentListQuery = z.infer<typeof adminAppointmentListQuerySchema>;
+export const appointmentCalendarQuerySchema = z.strictObject(calendarRangeFields).refine(value => validCalendarRange(value, 366), { path: ["to"], error: "INVALID_DATE_RANGE" });
+export type AppointmentCalendarQuery = z.infer<typeof appointmentCalendarQuerySchema>;

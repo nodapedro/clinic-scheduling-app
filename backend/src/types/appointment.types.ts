@@ -28,3 +28,10 @@ export interface AppointmentListResponse {
     totalPages: number;
   };
 }
+
+export interface AppointmentCalendarResponse {
+  from: string;
+  to: string;
+  timezone: string;
+  days: { date: string; count: number }[];
+}
