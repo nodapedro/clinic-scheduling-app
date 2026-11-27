@@ -1,5 +1,5 @@
-// Public URLs only. Replace after deployment; never put secrets here.
+// Public URLs only. Never put secrets here.
 window.PORTFOLIO_LINKS = {
-  application: '',
-  repository: '',
+  application: 'https://nodapodologia.up.railway.app/',
+  repository: 'https://github.com/nodapedro/clinic-scheduling-app',
 };
