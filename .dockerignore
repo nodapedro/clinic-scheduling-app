@@ -1,0 +1,15 @@
+.git
+.github
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/.env
+**/.env.*
+**/*.log
+**/test-results
+**/playwright-report
+**/m7-pagination-*.sql
+docs
+portfolio
+uploads

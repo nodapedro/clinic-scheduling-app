@@ -1,6 +1,10 @@
-// Exercise the real development proxy and API without changing clinic records.
+// Exercise the real same-origin API (development proxy or production) without changing clinic records.
 // Uses existing demonstration accounts; credentials are never logged or persisted.
-const origin = 'http://localhost:4200';
+const target = new URL(process.env.SMOKE_ORIGIN || 'http://localhost:4200');
+if (target.username || target.password || (target.protocol !== 'https:' && !(target.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname)))) {
+  throw new Error('SMOKE_ORIGIN must use HTTPS or local loopback HTTP, without embedded credentials.');
+}
+const origin = target.origin;
 const roles = ['CUSTOMER', 'ADMIN'];
 const accounts = roles.map(role => ({ role,
   email: process.env[`SMOKE_${role}_EMAIL`], password: process.env[`SMOKE_${role}_PASSWORD`],
@@ -26,7 +30,12 @@ function client() {
     }).catch(() => { throw new Error(`${method} ${path.split('?')[0]}: request failed; check both servers`); });
     for (const value of response.headers.getSetCookie()) {
       const pair = value.split(';', 1)[0];
-      if (pair.startsWith('clinic.sid=')) cookie = pair === 'clinic.sid=' ? '' : pair;
+      if (pair.startsWith('clinic.sid=')) {
+        if (target.protocol === 'https:' && pair !== 'clinic.sid=' && (!/;\s*Secure(?:;|$)/i.test(value) || !/;\s*HttpOnly(?:;|$)/i.test(value) || !/;\s*SameSite=Lax(?:;|$)/i.test(value))) {
+          throw new Error('Production session cookie is missing Secure, HttpOnly or SameSite=Lax.');
+        }
+        cookie = pair === 'clinic.sid=' ? '' : pair;
+      }
     }
     const label = `${method} ${path.split('?')[0]}`;
     if (response.status !== status) throw new Error(`${label}: expected HTTP ${status}, received ${response.status}`);

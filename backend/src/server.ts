@@ -83,6 +83,10 @@ async function bootstrap(): Promise<void> {
 
     await AppDataSource.initialize();
 
+    if (env.isProduction && await AppDataSource.showMigrations()) {
+      throw new Error("Pending database migrations. Run the production migration command first.");
+    }
+
     await AppDataSource.query('SELECT 1 FROM "sessions" LIMIT 1');
 
     console.log("Database connection established.");
@@ -94,7 +98,7 @@ async function bootstrap(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       server!.once("error", reject);
 
-      server!.listen(env.port, () => {
+      server!.listen(env.port, "0.0.0.0", () => {
         server!.removeListener("error", reject);
 
         resolve();

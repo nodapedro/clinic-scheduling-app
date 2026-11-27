@@ -173,3 +173,7 @@ disable a demo service, refresh/open the booking picker, restore the service).
 Use only disposable demo records and restore changed configuration. Record actual
 outcomes, including any skipped scenario, before closing M8. Broad regression
 and post-deployment smoke tests belong to M9/M10.
+
+## M10 — Production smoke checks
+
+Use `npm --prefix frontend run production:check` from the repository root with `SMOKE_ORIGIN` set to the public HTTPS origin and the existing demo account variables. Five checks verify the Angular shell, CSP/header policy, deep links, JavaScript and missing assets; the 27 existing HTTP checks then verify the real API. HTTPS session cookies are checked for Secure, HttpOnly and SameSite=Lax. A fresh database requires an administrator, demo customer, at least one active service and configured hours. See [Deployment](deployment.md) for commands. Actual browser navigation and a booking lifecycle must still be verified manually. No production result is assumed.

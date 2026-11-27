@@ -41,7 +41,7 @@ and business availability through a protected dashboard.
 
 ## Prerequisites
 
-- Node.js 24+
+- Node.js 24 LTS (24.15+ within the 24.x release line)
 - npm
 - Git
 - PostgreSQL
@@ -82,9 +82,12 @@ Frontend: http://localhost:4200
 
 ## Development Status
 
-The customer booking flow and administrative dashboard are implemented (M1–M7).
-M8 consolidates the existing API integration and provides a real HTTP smoke check.
-Local integration acceptance, final quality assurance and production deployment remain pending.
+M1–M8 implementation is complete. The M9 local build and automated verification results are approved: 169 frontend tests, 189 backend checks and 27 real HTTP integration checks. Full browser E2E testing and formal usability acceptance are not claimed.
 
-See [M8 integration verification](docs/testing.md#m8--real-http-integration-smoke-check)
-and [API reference](docs/api.md).
+M10 includes the production Docker image, migration pre-deploy command, same-origin hosting, production smoke checks and an academic GitHub Pages portfolio. Actual deployment and production acceptance require the hosting configuration and checks described below.
+
+## Production and Portfolio
+
+Follow the [deployment and handover guide](docs/deployment.md) for Railway, database initialization, HTTPS smoke checks, and GitHub Pages publication. The portfolio lives in `portfolio/`; public URLs are configured in `portfolio/config.js` after deployment.
+
+See also [Testing](docs/testing.md) and [API reference](docs/api.md).

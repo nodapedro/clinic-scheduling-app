@@ -34,3 +34,7 @@ with separate Angular frontend and Express backend.
 See the [API Documentation](./api.md) for information
 about endpoints, authentication, authorization,
 request validation, and error responses.
+
+## Production Deployment
+
+See [Deployment and handover](deployment.md) for the Docker-based same-origin deployment, Railway database provisioning, production checks and GitHub Pages.

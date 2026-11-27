@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "integration:check": "node scripts/check-integration.mjs"
+    "integration:check": "node scripts/check-integration.mjs",
+    "production:check": "node scripts/check-production.mjs"
   },
   "private": true,
   "packageManager": "npm@11.12.1",

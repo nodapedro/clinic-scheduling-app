@@ -1,5 +1,8 @@
 import express, { type Express } from "express";
 import helmet from "helmet";
+import { existsSync } from "node:fs";
+import { extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { AppDataSource } from "./config/data-source.js";
 import { env } from "./config/env.js";
@@ -113,6 +116,38 @@ export function createApp(): Express {
   app.use("/api/appointments", appointmentRouter);
 
   app.use("/api/admin/appointments", adminAppointmentRouter);
+
+  // Never serve the SPA for an unknown API route.
+  app.use("/api", notFoundMiddleware);
+
+  if (env.isProduction) {
+    const browserDirectory = fileURLToPath(
+      new URL("../../frontend/dist/frontend/browser/", import.meta.url),
+    );
+    const indexFile = join(browserDirectory, "index.html");
+    if (!existsSync(indexFile)) {
+      throw new Error("Production Angular build not found. Build the frontend first.");
+    }
+
+    app.use(express.static(browserDirectory, {
+      index: false,
+      redirect: false,
+      maxAge: "1h",
+      setHeaders: (response, filePath) => {
+        if (extname(filePath) === ".html") response.setHeader("Cache-Control", "no-store");
+      },
+    }));
+
+    // Deep links are handled by the Angular router. Missing assets still return 404.
+    app.get("/{*path}", (request, response, next) => {
+      if (extname(request.path) || !request.accepts("html")) {
+        next();
+        return;
+      }
+      response.setHeader("Cache-Control", "no-store");
+      response.sendFile(indexFile);
+    });
+  }
 
   app.use(notFoundMiddleware);
 
