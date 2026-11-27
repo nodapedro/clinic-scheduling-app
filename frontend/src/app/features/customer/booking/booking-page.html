@@ -34,17 +34,23 @@
       }
     } @else {
       <p>Escolha o procedimento, a data e um horário disponível.</p>
-      @if (servicesLoading()) { <app-loading-indicator label="Carregando procedimentos…" /> }
+      @if (serviceNotice()) {
+        <div class="service-notice" role="alert">
+          <div class="service-notice-title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v6m0 4h.01" /></svg><strong>Procedimento indisponível</strong></div>
+          <p>{{ serviceNotice() }}</p>
+        </div>
+      }
+      @if (servicesLoading() && !services().length) { <app-loading-indicator label="Carregando procedimentos…" /> }
       @else if (servicesError()) { <p class="error" role="alert">{{ servicesError() }}</p><button appButton variant="secondary" type="button" (click)="loadServices()">Tentar novamente</button> }
-      @else if (!services().length) { <p>Nenhum procedimento disponível para agendamento no momento.</p> }
+      @else if (!services().length) { <p>Nenhum procedimento disponível para agendamento no momento.</p><button appButton variant="secondary" type="button" (click)="loadServices()">Atualizar procedimentos</button> }
       @else {
-        <app-choice-picker label="Procedimento" placeholder="Selecione um procedimento" [options]="serviceOptions()" [value]="serviceId()" (valueChange)="chooseService($event)" />
+        <app-choice-picker label="Procedimento" placeholder="Selecione um procedimento" [options]="serviceOptions()" [value]="serviceId()" [loading]="servicesLoading()" (opened)="loadServices()" (valueChange)="chooseService($event)" />
         @if (service(); as item) {
           <div class="service-info"><span>{{ item.durationMinutes }} min</span><strong>{{ formatPrice(item.price) }}</strong></div>
           @if (datesLoading()) { <p class="text-caption text-muted" role="status">Consultando datas disponíveis…</p> }
           @if (datesNotice()) { <p class="text-caption text-muted" role="status">{{ datesNotice() }}</p> }
           <div class="schedule-grid"><div class="date-panel"><app-calendar-picker [inlineDesktop]="true" [dateRule]="dateRule()" [value]="date()" [min]="today" [max]="lastDate" (valueChange)="chooseDate($event)" /></div><div class="slot-panel stack">
-          <div class="slot-heading"><h2>Horários disponíveis</h2><button appButton type="button" size="compact" variant="secondary" [disabled]="datesLoading() || slotsLoading()" (click)="refreshAvailability()">Atualizar</button></div>
+          <div class="slot-heading"><h2>Horários disponíveis</h2><button appButton type="button" size="compact" variant="secondary" [disabled]="datesLoading() || slotsLoading() || servicesLoading()" (click)="refreshAvailability()">Atualizar</button></div>
           <p class="text-caption text-muted">Horário de Brasília</p>
           @if (slotsLoading()) { <app-loading-indicator label="Consultando horários…" /> }
           @else if (slotsError()) { <p class="error" role="alert">{{ slotsError() }}</p><button appButton variant="secondary" type="button" (click)="loadSlots()">Consultar novamente</button> }
@@ -52,13 +58,13 @@
           @else {
             <div class="slots" role="group" aria-label="Horários disponíveis">
               @for (slot of slots(); track slot.startsAt) {
-                <button appButton type="button" size="compact" [variant]="selected()?.startsAt === slot.startsAt ? 'primary' : 'secondary'" [attr.aria-pressed]="selected()?.startsAt === slot.startsAt" (click)="chooseSlot(slot)">{{ formatTime(slot.startsAt) }}</button>
+                <button appButton type="button" size="compact" [variant]="selected()?.startsAt === slot.startsAt ? 'primary' : 'secondary'" [attr.aria-pressed]="selected()?.startsAt === slot.startsAt" [disabled]="servicesLoading()" (click)="chooseSlot(slot)">{{ formatTime(slot.startsAt) }}</button>
               }
             </div>
           }
           </div></div>
           @if (submitError()) { <p class="error" role="alert">{{ submitError() }}</p> }
-          <button appButton type="button" [disabled]="!selected() || slotsLoading()" (click)="review()">Revisar agendamento</button>
+          <button appButton type="button" [disabled]="!selected() || slotsLoading() || servicesLoading()" (click)="review()">Revisar agendamento</button>
         }
       }
     }

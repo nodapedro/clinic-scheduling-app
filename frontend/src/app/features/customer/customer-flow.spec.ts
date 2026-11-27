@@ -10,6 +10,7 @@ import { Home } from '../home/home';
 import { BookingPage } from './booking/booking-page';
 import { customerBookingDateRule } from './booking/booking-date-policy';
 import { findSelectableDate, weekdayOf } from '../../shared/utils/calendar-date';
+import { appointmentColumns, appointmentPageSize } from '../../shared/utils/appointment-page-size';
 import { AppointmentsPage } from './appointments/appointments-page';
 
 const service: Service = { id: 'service-1', name: 'Tratamento podológico', description: 'Atendimento', price: '120.00', durationMinutes: 60, isActive: true, createdAt: '', updatedAt: '' };
@@ -18,7 +19,10 @@ const token = 'a'.repeat(64);
 const date = findSelectableDate(addCalendarDays(clinicDateKey(), 1), 1, day => !customerBookingDateRule(day)?.disabled)!;
 const slot: TimeSlot = { startsAt: `${date}T13:00:00.000Z`, endsAt: `${date}T14:00:00.000Z` };
 const appointment: AppointmentDetails = { ...slot, id: 'appointment-1', serviceId: service.id, customerId: 'customer-1', status: 'PENDING', priceSnapshot: '120.00', durationSnapshot: 60, serviceName: service.name, customerName: 'Example', customerPhone: '43999999999', createdAt: '', updatedAt: '' };
-const pageResponse = (items: AppointmentDetails[], page = 1, totalPages = 1) => ({ appointments: items, pagination: { page, limit: 20, total: totalPages === 2 ? 21 : items.length, totalPages } });
+const pageResponse = (items: AppointmentDetails[], page = 1, totalPages = 1) => {
+  const limit = appointmentPageSize(window.innerWidth, window.innerHeight, 'customer');
+  return { appointments: items, pagination: { page, limit, total: totalPages === 2 ? limit + 1 : items.length, totalPages } };
+};
 
 function expectAvailability(http: HttpTestingController, id: string, day: string) {
   return http.expectOne(req => req.url === '/api/availability' && req.params.get('serviceId') === id && req.params.get('date') === day);
@@ -62,7 +66,7 @@ describe('Customer booking and catalogue', () => {
   function slotFrom(component: BookingPage): TimeSlot { return component.slots()[0]; }
   function list(items = [appointment], totalPages = 1) {
     const fixture = TestBed.createComponent(AppointmentsPage);
-    http.expectOne(req => req.url === '/api/appointments' && req.params.get('page') === '1' && req.params.get('status') === null).flush(pageResponse(items, 1, totalPages));
+    http.expectOne(req => req.url === '/api/appointments' && req.params.get('page') === '1' && req.params.get('status') === null && req.params.get('limit') === String(appointmentPageSize(window.innerWidth, window.innerHeight, 'customer')) && req.params.get('groupedColumns') === (appointmentColumns(window.innerWidth, 'customer')?.toString() ?? null)).flush(pageResponse(items, 1, totalPages));
     fixture.detectChanges();
     return fixture;
   }
@@ -74,6 +78,29 @@ describe('Customer booking and catalogue', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('#servicos')?.textContent).toContain(service.name);
     expect(root.querySelector('.booking-action')?.getAttribute('href')).toBe('/login?returnUrl=%2Fcustomer%2Fbooking');
+  });
+  it('hides the public services panel only after an empty catalogue succeeds', () => {
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('section#servicos')).not.toBeNull();
+    http.expectOne('/api/services').flush({ services: [] });
+    fixture.detectChanges();
+    expect(root.querySelector('section#servicos')).toBeNull();
+    expect(root.querySelector('.catalogue-empty')).not.toBeNull();
+    expect(root.querySelector('#sobre')).not.toBeNull();
+    expect(root.textContent).not.toContain('Nenhum procedimento disponível');
+    fixture.componentInstance.load();
+    http.expectOne('/api/services').flush({ services: [service] });
+    fixture.detectChanges();
+    expect(root.querySelector('section#servicos')?.textContent).toContain(service.name);
+  });
+  it('keeps the public catalogue retry visible when loading fails', () => {
+    const fixture = TestBed.createComponent(Home);
+    http.expectOne('/api/services').flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('section#servicos [role="alert"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Tentar novamente');
   });
   it('handles an empty catalogue without requesting availability', () => {
     const fixture = TestBed.createComponent(BookingPage);
@@ -137,6 +164,61 @@ describe('Customer booking and catalogue', () => {
     expect(component.reviewing()).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Este horário não está mais disponível');
     http.expectNone('/api/appointments');
+  });
+  it('refreshes services on opening the procedure picker and clears a removed selection', () => {
+    const fixture = booking(); const component = fixture.componentInstance;
+    component.chooseDate(date); component.chooseService(service.id);
+    expectAvailability(http, service.id, date).flush(availability(service.id, date));
+    flushDates(http, service.id, [date]);
+    component.chooseSlot(slotFrom(component)); fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-choice-picker button.trigger').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Carregando opções');
+    expect(fixture.nativeElement.querySelectorAll('app-choice-picker .options button').length).toBe(0);
+    http.expectOne('/api/services').flush({ services: [other] });
+    fixture.detectChanges();
+    expect(component.serviceId()).toBe('');
+    expect(component.selected()).toBeNull();
+    expect(component.slots()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('.service-notice[role=alert]').textContent).toContain('Procedimento indisponível');
+    expect(fixture.nativeElement.textContent).toContain('Este procedimento não está mais disponível');
+  });
+  it('recovers when availability rejects a deactivated service', () => {
+    const fixture = booking(); const component = fixture.componentInstance;
+    component.chooseDate(date); component.chooseService(service.id);
+    const dates = expectDates(http, service.id);
+    expectAvailability(http, service.id, date).flush({ error: { code: 'SERVICE_NOT_FOUND' } }, { status: 404, statusText: 'Not Found' });
+    expect(dates.cancelled).toBe(true);
+    http.expectOne('/api/services').flush({ services: [other] });
+    fixture.detectChanges();
+    expect(component.serviceId()).toBe('');
+    expect(fixture.nativeElement.textContent).toContain('Este procedimento não está mais disponível');
+  });
+  it('recovers from a range rejection and discards an older catalogue read', () => {
+    const fixture = booking(); const component = fixture.componentInstance;
+    component.chooseDate(date); component.chooseService(service.id);
+    const slots = expectAvailability(http, service.id, date);
+    const range = expectDates(http, service.id);
+    component.loadServices(); const oldCatalogue = http.expectOne('/api/services');
+    range.flush({ error: { code: 'SERVICE_NOT_FOUND' } }, { status: 404, statusText: 'Not Found' });
+    expect(slots.cancelled).toBe(true);
+    expect(oldCatalogue.cancelled).toBe(true);
+    http.expectOne('/api/services').flush({ services: [] });
+    fixture.detectChanges();
+    expect(component.serviceId()).toBe('');
+    expect(fixture.nativeElement.textContent).toContain('Procedimento indisponível');
+    expect(fixture.nativeElement.textContent).toContain('Nenhum procedimento disponível');
+  });
+  it('returns to procedure selection when confirmation rejects a deactivated service', () => {
+    const fixture = booking(); const component = choose(fixture);
+    component.confirm(); http.expectOne(CSRF_URL).flush({ csrfToken: token });
+    http.expectOne('/api/appointments').flush({ error: { code: 'SERVICE_NOT_FOUND' } }, { status: 404, statusText: 'Not Found' });
+    http.expectOne('/api/services').flush({ services: [other] });
+    fixture.detectChanges();
+    expect(component.reviewing()).toBe(false);
+    expect(component.serviceId()).toBe('');
+    expect(component.selected()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Este procedimento não está mais disponível');
   });
   it('disables known unavailable dates and leaves unknown dates selectable after a range failure', () => {
     const component = booking().componentInstance;
@@ -214,12 +296,49 @@ describe('Customer booking and catalogue', () => {
     expect(fixture.componentInstance.status()).toBe('');
     http.expectNone(req => req.url === '/api/appointments');
   });
-  it('opts into the expanded action card without changing its booking destination', () => {
+  it('provides desktop header and mobile banner actions with the correct destination', () => {
     const fixture = list();
-    const card = fixture.nativeElement.querySelector('a[appActionCard]') as HTMLAnchorElement;
-    expect(card.classList.contains('action-card-expanded')).toBe(true);
-    expect(card.getAttribute('href')).toBe('/customer/booking');
-    expect(card.querySelector('.direction')?.getAttribute('aria-hidden')).toBe('true');
+    const action = fixture.nativeElement.querySelector('.appointments-heading a.booking-action') as HTMLAnchorElement;
+    expect(action.getAttribute('href')).toBe('/customer/booking');
+    expect(action.textContent).toContain('Novo agendamento');
+    const mobile = fixture.nativeElement.querySelector('a.mobile-booking-action') as HTMLAnchorElement;
+    expect(mobile.getAttribute('href')).toBe('/customer/booking');
+    expect(mobile.textContent).toContain('Precisa de atendimento?');
+    expect(fixture.nativeElement.querySelector('a[appActionCard]')).toBeNull();
+  });
+  it('renders active and historical appointments in independent grids with a single pager', () => {
+    const cancelled: AppointmentDetails = { ...appointment, id: 'cancelled', status: 'CANCELLED' };
+    const completed: AppointmentDetails = { ...appointment, id: 'completed', status: 'COMPLETED' };
+    const fixture = list([appointment, cancelled, completed], 2);
+    const root: HTMLElement = fixture.nativeElement;
+    const groups = root.querySelectorAll('.appointment-group');
+    expect(groups).toHaveLength(2);
+    expect(groups[0].textContent).toContain('Atendimentos ativos');
+    expect(groups[0].querySelectorAll('.appointment')).toHaveLength(1);
+    expect(groups[0].querySelector('.cancel-appointment')).not.toBeNull();
+    expect(groups[1].textContent).toContain('Histórico');
+    expect(groups[1].querySelectorAll('.appointment')).toHaveLength(2);
+    expect(groups[1].querySelector('.cancel-appointment')).toBeNull();
+    expect(root.querySelectorAll('.appointment-pagination')).toHaveLength(1);
+    expect(root.querySelector<HTMLButtonElement>('[aria-label="Página anterior"]')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>('[aria-label="Próxima página"]')?.disabled).toBe(false);
+  });
+  it('resets the page when changing to the mobile page size', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    try {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+      const fixture = list([appointment], 2);
+      fixture.componentInstance.load(2);
+      http.expectOne(req => req.url === '/api/appointments' && req.params.get('page') === '2').flush(pageResponse([appointment], 2, 2));
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+      fixture.componentInstance.onViewportResize();
+      http.expectOne(req => req.url === '/api/appointments' && req.params.get('page') === '1' && req.params.get('limit') === '10').flush(pageResponse([appointment]));
+      fixture.componentInstance.onViewportResize();
+      http.expectNone(req => req.url === '/api/appointments');
+    } finally {
+      if (descriptor) Object.defineProperty(window, 'innerWidth', descriptor);
+      else Reflect.deleteProperty(window, 'innerWidth');
+    }
   });
   it('only offers cancellation for future active appointments and requires explicit confirmation', () => {
     const fixture = list(); const component = fixture.componentInstance;

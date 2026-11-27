@@ -605,3 +605,18 @@ References: Apple HIG Modality and Sheets; W3C APG Dialog (Modal) Pattern.
 ## M7.4 — Operational scheduling UX
 
 Place the text search beside desktop status chips when space allows, wrapping below them on narrower widths. Retain the mobile disclosure and full-width search field. Use an accessible search label and an icon-button clear action. Show active appointments in server priority order, with cancelled/completed records under a separate History heading. Mark admin dates with appointment counts irrespective of the active list filter; use date-range coverage to avoid falsely disabling dates. Customer dates known to have no bookable slots are disabled, and a failed summary is not interpreted as unavailability. Preserve the Figma calendar, colors, manual entry, and day navigation. A refresh action reloads available dates and slots.
+
+
+## M7.5 — Responsive creation actions and recovery feedback
+
+For paginated lists, creation actions must be independent of the height of the results. On desktop (64rem and above), use a compact primary action in the list header; on smaller screens use a horizontal content-sized banner above the list. Keep promotional Bento cards on the institutional home. Compound controls expose one visible focus ring around the entire field; never remove the global keyboard-focus rule. Booking recovery uses a persistent inline alert with icon, explicit heading and a next action, using existing semantic danger tokens. The selected service and slot are cleared when the service becomes unavailable.
+
+
+## M7.6 — Appointment grids and compact navigation
+
+Group pending/confirmed cards under Atendimentos ativos and terminal cards under Histórico; never stretch historical cards to match active cancellation actions. Keep the approved desktop header booking action and mobile banner. Compact customer card spacing using existing tokens, and give the cancel button a warm outline using the existing contrast-safe `--color-control-border` token. Use a centered pager with Previous/Next arrows and a page indicator; hide only the visible text labels below 768px, retaining accessible names and 44px targets. Aim for two or three desktop grid rows, not a fixed-height panel or nested scroll region. A successful empty public catalogue removes its panel and expands About across the available desktop row. Loading and failure remain visible. The menu reflects known catalogue visibility without issuing an additional request.
+
+
+## M7.7 — Aligned service editor and full history rows
+
+Use the standard control height for both service duration and price. Put the duration label inside the stepper, centered above its value, keeping the existing decrement/increment controls and validation feedback. Desktop customer mixed pages reserve two history rows and history-only pages three; admin history uses three rows regardless of active cards. The last available row may be incomplete only if its group has insufficient data. Preserve natural scroll when content genuinely exceeds the viewport; remove the extra development-badge padding on desktop appointment pages, retaining mobile clearance and other page behavior.

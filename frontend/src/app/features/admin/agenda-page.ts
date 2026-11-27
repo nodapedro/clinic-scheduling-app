@@ -1,3 +1,4 @@
+import { appointmentColumns, appointmentPageSize } from '../../shared/utils/appointment-page-size';
 import { CalendarPicker } from '../../shared/components/calendar-picker/calendar-picker';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
 import { IconButton } from '../../shared/components/icon-button/icon-button';
@@ -18,12 +19,15 @@ import { allowedActions } from './admin-format';
 import { createAgendaDateRule } from './agenda-date-policy';
 import { type CalendarDateRule, adjacentMonthRange, validDateKey } from '../../shared/utils/calendar-date';
 
-@Component({ selector: 'app-admin-agenda', imports: [CalendarPicker, UiIcon, IconButton, Button, EmptyState, LoadingIndicator, StatusBadge], templateUrl: './agenda-page.html', styleUrl: './agenda-page.scss', host: { '(document:click)': 'onFilterOutsideClick($event)' } })
+@Component({ selector: 'app-admin-agenda', imports: [CalendarPicker, UiIcon, IconButton, Button, EmptyState, LoadingIndicator, StatusBadge], templateUrl: './agenda-page.html', styleUrl: './agenda-page.scss', host: { '(window:resize)': 'onViewportResize()',
+    '(document:click)': 'onFilterOutsideClick($event)' } })
 export class AgendaPage {
   private readonly api = inject(AdminApi);
   private readonly destroy = inject(DestroyRef);
   private readonly toast = inject(ToastService);
   private request?: Subscription;
+  private pageLimit = 0;
+  private readonly resultsHeading = viewChild<ElementRef<HTMLElement>>('resultsHeading');
   private markersRequest?: Subscription;
   private scheduleRequest?: Subscription;
   private readonly schedule = signal<{ hours: BusinessHours[]; blocks: BlockedPeriod[] } | null>(null);
@@ -126,11 +130,29 @@ export class AgendaPage {
     this.closeFilter(true);
     if (value !== this.status()) { this.status.set(value); this.load(); }
   }
+  goToPage(page: number): void {
+    this.load(page);
+    const heading = this.resultsHeading()?.nativeElement;
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  private viewportLimit(): number {
+    return appointmentPageSize(window.innerWidth, window.innerHeight, 'admin');
+  }
+
+  onViewportResize(): void {
+    if (!this.busy() && this.viewportLimit() !== this.pageLimit) this.load();
+  }
+
   load(page = 1): void {
     if (this.busy()) return;
+    const limit = this.viewportLimit();
+    if (this.pageLimit && this.pageLimit !== limit) page = 1;
+    this.pageLimit = limit;
     this.closeFilter(); this.request?.unsubscribe(); this.loading.set(true); this.error.set(''); this.selection.set(null); this.actionError.set(''); this.items.set([]); this.pagination.set(null);
     this.appliedSearch = this.search().trim();
-    this.request = this.api.appointments({ date: this.date() || undefined, status: this.status() || undefined, search: this.appliedSearch || undefined, sort: "priority", page, limit: 20 }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.request = this.api.appointments({ date: this.date() || undefined, status: this.status() || undefined, search: this.appliedSearch || undefined, sort: "priority", page, limit, groupedColumns: !this.status() ? appointmentColumns(window.innerWidth, 'admin') : undefined }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: response => {
         if (page > Math.max(1, response.pagination.totalPages) && !response.appointments.length) { this.load(Math.max(1, response.pagination.totalPages)); return; }
         this.markedDates.update(previous => new Set([...previous, ...response.appointments.map(item => clinicDateKey(new Date(item.startsAt)))])); this.items.set(response.appointments); this.pagination.set(response.pagination); this.loading.set(false);

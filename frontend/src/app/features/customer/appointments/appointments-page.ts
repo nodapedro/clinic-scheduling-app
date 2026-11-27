@@ -1,3 +1,4 @@
+import { appointmentColumns, appointmentPageSize } from '../../../shared/utils/appointment-page-size';
 import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -6,7 +7,6 @@ import { Subscription } from 'rxjs';
 import { SchedulingApi } from '../../../core/api/scheduling-api';
 import type { AppointmentDetails, AppointmentStatus, Pagination } from '../../../core/api/api-contracts';
 import { normalizeApiError } from '../../../core/api/api-error';
-import { ActionCard } from '../../../shared/components/card/action-card';
 import { Button } from '../../../shared/components/button/button';
 import { LoadingIndicator } from '../../../shared/components/loading-indicator/loading-indicator';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
@@ -16,9 +16,10 @@ import { formatClinicDate, formatClinicTime, formatPrice } from '../../../shared
 
 @Component({
   selector: 'app-appointments-page',
-  imports: [UiIcon, RouterLink, ActionCard, Button, LoadingIndicator, EmptyState, StatusBadge],
+  imports: [UiIcon, RouterLink, Button, LoadingIndicator, EmptyState, StatusBadge],
   templateUrl: './appointments-page.html', styleUrl: './appointments-page.scss',
   host: {
+    '(window:resize)': 'onViewportResize()',
     '(document:click)': 'onFilterOutsideClick($event)',
   },
 })
@@ -27,7 +28,12 @@ export class AppointmentsPage {
   private readonly destroy = inject(DestroyRef);
   private readonly toast = inject(ToastService);
   private request?: Subscription;
+  private pageLimit = 0;
+  private readonly resultsHeading = viewChild<ElementRef<HTMLElement>>('resultsHeading');
   readonly appointments = signal<AppointmentDetails[]>([]);
+  readonly activeItems = computed(() => this.appointments().filter(item => !this.isHistory(item)));
+  readonly historyItems = computed(() => this.appointments().filter(item => this.isHistory(item)));
+  private isHistory(item: AppointmentDetails): boolean { return item.status === 'CANCELLED' || item.status === 'COMPLETED'; }
   readonly pagination = signal<Pagination | null>(null);
   readonly status = signal<AppointmentStatus | ''>('');
   readonly loading = signal(false);
@@ -86,13 +92,31 @@ export class AppointmentsPage {
     this.load();
   }
 
+  goToPage(page: number): void {
+    this.load(page);
+    const heading = this.resultsHeading()?.nativeElement;
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  private viewportLimit(): number {
+    return appointmentPageSize(window.innerWidth, window.innerHeight, 'customer');
+  }
+
+  onViewportResize(): void {
+    if (!this.cancelling() && this.viewportLimit() !== this.pageLimit) this.load();
+  }
+
   load(page = 1): void {
     if (this.cancelling()) return;
+    const limit = this.viewportLimit();
+    if (this.pageLimit && this.pageLimit !== limit) page = 1;
+    this.pageLimit = limit;
     this.closeFilter();
     this.request?.unsubscribe();
     this.loading.set(true); this.error.set(''); this.cancellation.set(null); this.cancelError.set('');
     this.appointments.set([]); this.pagination.set(null);
-    this.request = this.api.appointments({ status: this.status() || undefined, page, limit: 20 }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.request = this.api.appointments({ status: this.status() || undefined, page, limit, groupedColumns: !this.status() ? appointmentColumns(window.innerWidth, 'customer') : undefined }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: response => {
         if (page > Math.max(1, response.pagination.totalPages) && !response.appointments.length) { this.load(Math.max(1, response.pagination.totalPages)); return; }
         this.appointments.set(response.appointments); this.pagination.set(response.pagination); this.loading.set(false);

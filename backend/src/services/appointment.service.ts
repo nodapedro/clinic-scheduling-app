@@ -8,6 +8,7 @@ import { AppointmentStatus } from "../enums/appointment-status.enum.js";
 import { UserRole } from "../enums/user-role.enum.js";
 import { AppError } from "../errors/app-error.js";
 import { addCalendarDays, getClinicDate } from "../utils/clinic-time.js";
+import { groupedAppointmentPageWindow } from "../utils/appointment-page-window.js";
 import { acquireSchedulingLock } from "../utils/scheduling-lock.js";
 import { availabilityService } from "./availability.service.js";
 import type { PublicUser } from "../types/auth.types.js";
@@ -199,7 +200,8 @@ export class AppointmentService {
   ): Promise<AppointmentListResponse> {
     const customerId = this.resolveCustomerScope(actor);
     const search = actor.role === UserRole.ADMIN && "search" in input ? input.search ?? null : null;
-    const priority = actor.role === UserRole.ADMIN && (!("sort" in input) || input.sort === "priority");
+    const priority = actor.role === UserRole.CUSTOMER ||
+      (actor.role === UserRole.ADMIN && (!("sort" in input) || input.sort === "priority"));
     const parameters = [
       customerId,
       input.status ?? null,
@@ -232,11 +234,16 @@ export class AppointmentService {
 
     return AppDataSource.transaction("REPEATABLE READ", async (manager) => {
       const counts = (await manager.query(
-        `SELECT COUNT(*) AS total FROM appointments a JOIN services s ON s.id = a.service_id JOIN user_accounts u ON u.id = a.customer_id ${conditions}`,
+        `SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE a.status IN ('PENDING','CONFIRMED')) AS active FROM appointments a JOIN services s ON s.id = a.service_id JOIN user_accounts u ON u.id = a.customer_id ${conditions}`,
         parameters,
-      )) as { total: string }[];
+      )) as { total: string; active: string }[];
       const total = Number(counts[0].total);
-      const offset = (input.page - 1) * input.limit;
+      const columns = priority && !input.status ? input.groupedColumns : undefined;
+      const baseLimit = columns === undefined ? input.limit : 3 * columns;
+      const active = Number(counts[0].active);
+      const pageWindow = columns !== undefined
+        ? groupedAppointmentPageWindow(input.page, active, total - active, columns, actor.role === UserRole.CUSTOMER ? 'customer' : 'admin')
+        : { offset: (input.page - 1) * baseLimit, limit: baseLimit, totalPages: Math.ceil(total / baseLimit) };
       const appointments = (await manager.query(
         `
           ${APPOINTMENT_DETAILS_SELECT}
@@ -244,16 +251,16 @@ export class AppointmentService {
           ORDER BY ${ordering}
           LIMIT $6 OFFSET $7
         `,
-        [...parameters, input.limit, offset],
+        [...parameters, pageWindow.limit, pageWindow.offset],
       )) as AppointmentDetailsResponse[];
 
       return {
         appointments,
         pagination: {
           page: input.page,
-          limit: input.limit,
+          limit: baseLimit,
           total,
-          totalPages: Math.ceil(total / input.limit),
+          totalPages: pageWindow.totalPages,
         },
       };
     });

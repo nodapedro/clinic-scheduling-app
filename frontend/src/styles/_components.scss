@@ -81,3 +81,22 @@ app-form-field .field:has(input.ui-field-control:placeholder-shown):not(:focus-w
   .ui-field-control { border-color: ButtonText; }
   app-form-field .ui-field-control:focus-visible { outline-color: Highlight; }
 }
+
+// Appointment lists share one compact, centered pager. Arrows stay on the
+// same row even at narrow mobile widths; accessible labels live in the HTML.
+.appointment-pagination {
+  display: flex; align-items: center; justify-content: center;
+  gap: var(--space-3); min-inline-size: 0; padding-block-start: var(--space-2);
+}
+.appointment-pagination .ui-button {
+  flex: none; min-inline-size: var(--control-height-compact); padding-inline: var(--space-3);
+}
+.appointment-pagination .page-indicator {
+  min-inline-size: 0; text-align: center; font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums; color: var(--color-text-secondary);
+}
+.appointment-pagination app-ui-icon { --icon-size: 1.25rem; }
+@media (max-width: 767px) {
+  .appointment-pagination .ui-button { padding-inline: var(--space-2); }
+  .appointment-pagination .page-button-label { display: none; }
+}

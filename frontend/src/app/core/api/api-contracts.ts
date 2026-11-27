@@ -64,7 +64,7 @@ export interface AppointmentDetails extends Appointment {
   customerName: string;
   customerPhone: string;
 }
-export interface AppointmentQuery { status?: AppointmentStatus; date?: string; page?: number; limit?: number; }
+export interface AppointmentQuery { status?: AppointmentStatus; date?: string; page?: number; limit?: number; groupedColumns?: number; }
 export interface Pagination { page: number; limit: number; total: number; totalPages: number; }
 export interface AppointmentListResponse { appointments: AppointmentDetails[]; pagination: Pagination; }
 export interface ValidationDetail { field: string; code: string; }

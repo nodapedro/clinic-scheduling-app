@@ -20,7 +20,7 @@
   <p class="text-muted text-caption agenda-zone">Horário de Brasília</p>
 </section>
 <section class="foundation-panel stack results">
-  <div class="heading"><h2>Atendimentos</h2>@if (pagination(); as pages) { <span class="text-muted">{{ pages.total }} registro(s)</span> }</div>
+  <div class="heading"><h2 #resultsHeading tabindex="-1">Atendimentos</h2>@if (pagination(); as pages) { <span class="text-muted">{{ pages.total }} registro(s)</span> }</div>
   @if (loading()) { <app-loading-indicator label="Carregando agenda…" /> }
   @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton type="button" variant="secondary" (click)="load()">Tentar novamente</button> }
   @else if (!items().length) { <app-empty-state title="Nenhum atendimento" description="Altere a data, situação ou pesquisa." /> }
@@ -41,7 +41,11 @@
     }</div>
     } }
   }
-  @if (pagination(); as pages) { @if (pages.totalPages > 1) { <div class="actions"><button appButton size="compact" type="button" variant="secondary" [disabled]="busy() || pages.page <= 1" (click)="load(pages.page - 1)">Anterior</button><span>Página {{ pages.page }} de {{ pages.totalPages }}</span><button appButton size="compact" type="button" variant="secondary" [disabled]="busy() || pages.page >= pages.totalPages" (click)="load(pages.page + 1)">Próxima</button></div> } }
+  @if (pagination(); as pages) { @if (pages.totalPages > 1) { <nav class="appointment-pagination" aria-label="Paginação de agendamentos">
+          <button appButton size="compact" type="button" variant="secondary" aria-label="Página anterior" [disabled]="pages.page <= 1 || busy()" (click)="goToPage(pages.page - 1)"><app-ui-icon name="left" /><span class="page-button-label">Anterior</span></button>
+          <span class="page-indicator" aria-live="polite">Página {{ pages.page }} de {{ pages.totalPages }}</span>
+          <button appButton size="compact" type="button" variant="secondary" aria-label="Próxima página" [disabled]="pages.page >= pages.totalPages || busy()" (click)="goToPage(pages.page + 1)"><span class="page-button-label">Próxima</span><app-ui-icon name="right" /></button>
+        </nav> } }
 </section>
 
 </div>

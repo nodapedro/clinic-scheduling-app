@@ -1,3 +1,4 @@
+import { PublicCatalogueState } from '../../core/api/public-catalogue-state';
 import { Component, ElementRef, computed, effect, inject, isDevMode, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -27,6 +28,9 @@ export class ApplicationLayout {
 
   readonly kind: LayoutKind = this.route.snapshot.data['layout'] as LayoutKind;
   readonly navigation = layoutNavigation[this.kind];
+  private readonly catalogueState = inject(PublicCatalogueState);
+  readonly menuItems = computed(() => this.navigation.items.filter(item =>
+    this.kind !== 'public' || item.fragment !== 'servicos' || this.catalogueState.hasServices() !== false));
   readonly menuOpen = signal(false);
   readonly session = inject(SessionStore);
   readonly formatPhone = formatPhone;
@@ -36,6 +40,11 @@ export class ApplicationLayout {
   });
   readonly workspaceVisible = computed(() => this.kind === 'public' ||
     this.session.user()?.role === (this.kind === 'customer' ? 'CUSTOMER' : 'ADMIN'));
+  readonly appointmentListRoute = signal(this.isAppointmentListRoute());
+  private isAppointmentListRoute(): boolean {
+    const path = this.router.url.split(/[?#]/, 1)[0].replace(/\/$/, '');
+    return path === '/customer' || path === '/admin';
+  }
   readonly showDevIndicator = isDevMode() && this.kind !== 'public';
   readonly toastService = inject(ToastService);
 
@@ -59,7 +68,10 @@ export class ApplicationLayout {
       });
     });
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
-      if (event instanceof NavigationEnd && this.menuOpen()) this.closeMenu(true);
+      if (event instanceof NavigationEnd) {
+        this.appointmentListRoute.set(this.isAppointmentListRoute());
+        if (this.menuOpen()) this.closeMenu(true);
+      }
     });
   }
 

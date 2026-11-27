@@ -1672,9 +1672,12 @@ following optional query parameters.
 | status    | Appointment status | All statuses | Filter by current appointment status                    |
 | date      | YYYY-MM-DD         | All dates    | Filter by appointment start date in the clinic timezone |
 | page      | Positive integer   | 1            | Requested page number                                   |
-| limit     | Positive integer   | 20           | Maximum number of records per page                      |
+| limit     | Positive integer   | 20           | Standard maximum number of records per page             |
+| groupedColumns | Integer 1–4 | Omitted | Opt-in desktop grouped pagination for all-status priority lists |
 
-The maximum page size is 100.
+The maximum standard page size is 100.
+
+M7.7: With `groupedColumns` and no status filter, priority-ordered lists use a three-row base capacity (columns × 3), overriding the requested `limit`. Earlier active-only pages reserve the final active row for the mixed page. The mixed page includes that row plus up to two full history rows for customers or three for admins. Remaining history-only pages contain up to three rows. `pagination.limit` reports the base capacity, not the actual mixed-page count (admin mixed pages may contain up to four rows). `totalPages` accounts for the variable windows. Counts and data are read in the same repeatable-read transaction; date, search and ownership predicates apply to both. Standard pagination remains unchanged when the option is omitted, a status filter is used, or admin `sort=recent` is selected. No additional data is discarded client-side.
 
 The maximum accepted page number is 1000000.
 
@@ -1691,7 +1694,7 @@ GET /api/admin/appointments?date=2026-12-10
 
 GET /api/admin/appointments?page=1&limit=20
 
-Customer appointments retain descending start-time order. The admin endpoint additionally accepts `search` (trimmed, 1–100 characters) and `sort` (`priority`, default; or `recent`). Search matches customer name and service name by literal case-insensitive substring with Portuguese accent folding, or phone digits when the query is a formatted number. Filters and search are applied together before counting and pagination. Parameters are bound, not interpolated into SQL. `priority` orders active in-progress appointments first, then future active appointments earliest first, then unresolved ended appointments newest first, then cancelled/completed appointments newest first. All ties use the appointment ID. `recent` sorts all by descending start time. Customer routes reject these admin-only parameters.
+Customer appointments use the same operational priority as the default admin listing, with active appointments first and history last. This is applied to the full filtered result before pagination, using scheduled timestamps rather than creation time. The admin endpoint additionally accepts `search` (trimmed, 1–100 characters) and `sort` (`priority`, default; or `recent`). Search matches customer name and service name by literal case-insensitive substring with Portuguese accent folding, or phone digits when the query is a formatted number. Filters and search are applied together before counting and pagination. Parameters are bound, not interpolated into SQL. `priority` orders active in-progress appointments first, then future active appointments earliest first, then unresolved ended appointments newest first, then cancelled/completed appointments newest first. All ties use the appointment ID. `recent` sorts all by descending start time. Customer routes reject these admin-only parameters.
 
 ### List Response
 
@@ -1730,7 +1733,7 @@ Success status: 200 OK.
 | Field      | Type    | Description                        |
 | ---------- | ------- | ---------------------------------- |
 | page       | integer | Requested page number              |
-| limit      | integer | Maximum records per page           |
+| limit      | integer | Standard page limit, or base three-row capacity in grouped mode |
 | total      | integer | Total records matching the filters |
 | totalPages | integer | Total number of matching pages     |
 

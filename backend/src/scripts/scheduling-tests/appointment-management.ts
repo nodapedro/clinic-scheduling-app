@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { AppDataSource } from "../../config/data-source.js";
 import { AppointmentStatus } from "../../enums/appointment-status.enum.js";
+import { groupedAppointmentPageWindow } from "../../utils/appointment-page-window.js";
 import { addCalendarDays } from "../../utils/clinic-time.js";
 import { request, login, utc } from "./helpers.js";
 import type { TestClient, AppointmentTestData, SchedulingContext } from "./helpers.js";
@@ -117,6 +118,20 @@ export async function checkAppointmentManagement({ baseUrl, customer, admin, dat
 
   assert.equal(ownList.data.pagination?.total, 4);
 
+  // The booking at 10:00 was created after the existing 11:00 fixture.
+  // Customer order must follow the scheduled start, not insertion time.
+  const expectedCustomerOrder = [appointmentIds[0], appointment.id, appointmentIds[1], appointmentIds[3]];
+  assert.deepEqual(ownList.data.appointments.map(item => item.id), expectedCustomerOrder);
+  const customerFirst = await request(baseUrl, `${customerAppointmentsPath}?page=1&limit=2`, customer);
+  const customerSecond = await request(baseUrl, `${customerAppointmentsPath}?page=2&limit=2`, customer);
+  assert.equal(customerFirst.status, 200);
+  assert.equal(customerSecond.status, 200);
+  assert.deepEqual(customerFirst.data.appointments?.map(item => item.id), expectedCustomerOrder.slice(0, 2));
+  assert.deepEqual(customerSecond.data.appointments?.map(item => item.id), expectedCustomerOrder.slice(2));
+  assert.equal(customerFirst.data.pagination?.total, 4);
+  assert.equal(customerSecond.data.pagination?.totalPages, 2);
+  console.log("PASS: Customer active-first start-time ordering is applied before pagination.");
+
   const otherList = await request(
     baseUrl,
     customerAppointmentsPath,
@@ -146,6 +161,48 @@ export async function checkAppointmentManagement({ baseUrl, customer, admin, dat
       (item) => item.customerId === otherCustomerId,
     ),
   );
+
+  // Grouped desktop pagination reserves historical rows independently of active cards.
+  for (const [path, client, expected, columns] of [
+    [customerAppointmentsPath, customer, ownList.data.appointments, 2],
+    [adminAppointmentsPath, admin, adminList.data.appointments, 1],
+  ] as const) {
+    assert.ok(expected);
+    const first = await request(baseUrl, `${path}?groupedColumns=${columns}&page=1`, client);
+    const second = await request(baseUrl, `${path}?groupedColumns=${columns}&page=2`, client);
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
+    assert.equal(first.data.pagination?.totalPages, 2);
+    assert.equal(second.data.pagination?.total, expected.length);
+    assert.equal(first.data.appointments?.length, 2);
+    assert.deepEqual([...first.data.appointments!, ...second.data.appointments!].map(item => item.id), expected.map(item => item.id));
+    const beyond = await request(baseUrl, `${path}?groupedColumns=${columns}&page=3`, client);
+    assert.equal(beyond.status, 200);
+    assert.deepEqual(beyond.data.appointments, []);
+  }
+  // Dense synthetic counts verify the mixed-page row budget and all offsets.
+  for (const role of ['customer', 'admin'] as const) {
+    for (const columns of [1, 2, 3, 4]) {
+      for (const active of [0, 1, columns, columns + 1, 40]) {
+        for (const history of [0, 1, 8, 49]) {
+          const first = groupedAppointmentPageWindow(1, active, history, columns, role);
+          let nextOffset = 0;
+          for (let page = 1; page <= first.totalPages; page++) {
+            const window = groupedAppointmentPageWindow(page, active, history, columns, role);
+            assert.equal(window.offset, nextOffset);
+            const actual = Math.min(window.limit, active + history - window.offset);
+            assert.ok(actual > 0);
+            if (window.offset < active && window.offset + actual > active) {
+              assert.equal(window.offset + actual - active, Math.min(history, columns * (role === 'customer' ? 2 : 3)));
+            }
+            nextOffset += actual;
+          }
+          assert.equal(nextOffset, active + history);
+        }
+      }
+    }
+  }
+  console.log("PASS: Grouped desktop pagination preserves complete history rows and stable offsets.");
 
   const listedAppointment = adminList.data.appointments?.find(
     (item) => item.id === appointment.id,
@@ -275,6 +332,8 @@ export async function checkAppointmentManagement({ baseUrl, customer, admin, dat
     "page=1.5",
     "limit=101",
     "limit=0",
+    "groupedColumns=0",
+    "groupedColumns=5",
     "status=UNKNOWN",
     "date=invalid-date",
     "date=2030-02-30",

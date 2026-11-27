@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { ClinicApi } from '../../core/api/clinic-api';
 import { featureTestProviders } from '../../core/api/feature-test-providers';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -27,7 +29,7 @@ function navLinks(root: HTMLElement): HTMLAnchorElement[] {
 
 describe('ApplicationLayout', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting(), ...featureTestProviders] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting(), ...featureTestProviders, { provide: ClinicApi, useValue: { services: () => of({ services: [{ id: 'service-1', name: 'Consulta', price: '120.00', durationMinutes: 60, description: null, isActive: true, createdAt: '', updatedAt: '' }] }) } }] }).compileComponents();
   });
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
@@ -44,6 +46,15 @@ describe('ApplicationLayout', () => {
     expect(root.querySelector('#mobile-navigation nav button')?.textContent?.trim()).toBe('Entrar');
     expect(root.querySelector('header nav')?.getAttribute('aria-label')).toBe('Navegação principal');
     expect(root.querySelector('app-toast')).not.toBeNull();
+  });
+
+  it('omits the public services menu link after a successful empty catalogue', async () => {
+    vi.spyOn(TestBed.inject(ClinicApi), 'services').mockReturnValue(of({ services: [] }));
+    const fixture = await renderAt('/');
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('section#servicos')).toBeNull();
+    expect(root.querySelector('nav a[href="/#servicos"]')).toBeNull();
+    expect(root.querySelector('#sobre')).not.toBeNull();
   });
 
   // DOM test environments may not implement the native dialog top layer.

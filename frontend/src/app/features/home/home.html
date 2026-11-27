@@ -1,15 +1,16 @@
-<div class="landing-foundation home-grid">
+<div class="landing-foundation home-grid" [class.catalogue-empty]="!showServices()">
   <section id="inicio" class="foundation-panel stack hero">
     <p class="text-caption">Rosangela Noda · Podologia</p>
     <h1 class="text-display"><strong>Cuidado especializado</strong><br /><em>para a saúde dos seus pés.</em></h1>
-    <p>Conheça os procedimentos disponíveis e solicite seu atendimento de forma prática.</p>
+    <p>{{ showServices() ? 'Conheça os procedimentos disponíveis e solicite seu atendimento de forma prática.' : 'Conheça nosso espaço de cuidado e atenção à saúde dos seus pés.' }}</p>
   </section>
   <a class="booking-action" appActionCard [routerLink]="destination()" [queryParams]="returnParams()"><span class="text-caption">{{ role() === 'ADMIN' ? 'Gerencie os atendimentos' : 'Se interessou?' }}</span><span class="action-title">{{ role() === 'ADMIN' ? 'Área administrativa' : 'Agendar horário' }}</span></a>
-  <section id="sobre" class="foundation-panel stack about"><h2>Sobre a clínica</h2><p>Um espaço dedicado ao cuidado e à saúde dos pés. Consulte os procedimentos disponíveis e escolha o melhor horário para seu atendimento.</p></section>
+  <section id="sobre" class="foundation-panel stack about">@if (!showServices()) { <span id="servicos" aria-hidden="true"></span> }<h2>Sobre a clínica</h2><p>Um espaço dedicado ao cuidado e à saúde dos pés. @if (showServices()) { Consulte os procedimentos disponíveis e escolha o melhor horário para seu atendimento. }</p></section>
+  @if (showServices()) {
   <section id="servicos" class="foundation-panel stack services"><h2>Procedimentos</h2>
     @if (loading()) { <app-loading-indicator label="Carregando procedimentos…" /> }
     @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton variant="secondary" type="button" (click)="load()">Tentar novamente</button> }
-    @else if (!services().length) { <p>Nenhum procedimento disponível no momento.</p> }
     @else { <dl class="procedure-list">@for (item of services(); track item.id) { <dt>{{ item.name }}</dt><dd>{{ formatPrice(item.price) }}</dd> }</dl> }
   </section>
+  }
 </div>

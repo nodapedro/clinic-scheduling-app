@@ -95,10 +95,23 @@
 }
 
 .duration-field {
+  position: relative;
   display: grid;
-  gap: 4px;
+  align-content: start;
+  gap: var(--space-1);
   font-size: var(--font-size-caption);
 }
+
+.duration-field > label {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline: 44px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.field-grid:has(.duration-field) { align-items: start; }
 
 .stepper {
   display: grid;
@@ -106,13 +119,14 @@
   align-items: center;
   background: var(--color-background);
   border-radius: var(--radius-md);
-  min-height: 52px;
+  min-height: var(--control-height-standard);
 }
 
 .stepper input {
   width: 100%;
   min-width: 0;
   text-align: center;
+  padding: var(--space-4) 0 0;
   font-size: 1rem;
   border: 0;
   background: transparent;

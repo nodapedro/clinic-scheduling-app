@@ -57,6 +57,8 @@ export const appointmentListQuerySchema = z.strictObject({
     )
     .default(1),
 
+  groupedColumns: positiveIntegerQuerySchema.pipe(z.number().max(4)).optional(),
+
   limit: positiveIntegerQuerySchema
     .pipe(
       z.number().max(100, {

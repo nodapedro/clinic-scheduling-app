@@ -27,6 +27,7 @@ export class BookingPage {
   private readonly clinic = inject(ClinicApi);
   private readonly scheduling = inject(SchedulingApi);
   private readonly destroy = inject(DestroyRef);
+  private servicesRequest?: Subscription;
   private slotsRequest?: Subscription;
   private datesRequest?: Subscription;
   private readonly dateSnapshot = signal<ReadonlySet<string> | null>(null);
@@ -36,6 +37,7 @@ export class BookingPage {
   readonly services = signal<Service[]>([]);
   readonly servicesLoading = signal(false);
   readonly servicesError = signal('');
+  readonly serviceNotice = signal('');
   readonly serviceOptions = computed(() => this.services().map(s => ({value:s.id,label:s.name})));
   readonly serviceId = signal('');
   readonly service = computed(() => this.services().find(s => s.id === this.serviceId()));
@@ -65,21 +67,43 @@ export class BookingPage {
     if (this.servicesLoading()) return;
     this.servicesLoading.set(true);
     this.servicesError.set('');
-    this.clinic.services().pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: response => { this.services.set(response.services); this.servicesLoading.set(false); },
+    this.servicesRequest = this.clinic.services().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: response => {
+        this.services.set(response.services);
+        this.servicesLoading.set(false);
+        if (this.serviceId() && !this.service()) this.resetUnavailableService();
+      },
       error: cause => { this.servicesError.set(normalizeApiError(cause).message); this.servicesLoading.set(false); },
     });
   }
 
+  private resetUnavailableService(): void {
+    this.slotsRequest?.unsubscribe(); this.datesRequest?.unsubscribe();
+    this.serviceId.set(''); this.selected.set(null); this.slots.set([]);
+    this.dateSnapshot.set(null); this.datesLoading.set(false); this.slotsLoading.set(false);
+    this.datesNotice.set(''); this.slotsError.set(''); this.submitError.set('');
+    this.reviewing.set(false); this.limitReached.set(false);
+    this.serviceNotice.set('Este procedimento não está mais disponível para agendamento. Escolha outro procedimento.');
+  }
+
+  private recoverUnavailableService(): void {
+    this.resetUnavailableService();
+    // Discard any catalogue request started before the authoritative rejection.
+    this.servicesRequest?.unsubscribe();
+    this.servicesLoading.set(false);
+    this.loadServices();
+  }
+
   chooseService(id: string): void {
-    if (this.submitting() || this.reviewing() || this.uncertain()) return;
+    if (this.submitting() || this.reviewing() || this.uncertain() || this.servicesLoading() || !this.services().some(item => item.id === id)) return;
     if (id === this.serviceId()) return;
+    this.serviceNotice.set('');
     this.serviceId.set(id); this.limitReached.set(false);
     this.loadSlots(); this.loadDates();
   }
 
   chooseDate(date: string): void {
-    if (this.submitting() || this.reviewing() || this.uncertain()) return;
+    if (this.submitting() || this.reviewing() || this.uncertain() || this.servicesLoading()) return;
     if (!validDateKey(date) || date < clinicDateKey() || date > this.lastDate || this.dateRule()(date)?.disabled) return;
     this.date.set(date);
     this.loadSlots();
@@ -100,7 +124,10 @@ export class BookingPage {
             if (this.slots().length) available.add(this.date()); else available.delete(this.date());
           }
           this.dateSnapshot.set(available); this.datesLoading.set(false);
-        }, error: () => { this.datesLoading.set(false); this.datesNotice.set('Não foi possível consultar todos os dias. Selecione uma data para verificar os horários.'); }
+        }, error: cause => {
+          if (normalizeApiError(cause).code === 'SERVICE_NOT_FOUND') { this.recoverUnavailableService(); return; }
+          this.datesLoading.set(false); this.datesNotice.set('Não foi possível consultar todos os dias. Selecione uma data para verificar os horários.');
+        }
       });
   }
   loadSlots(): void {
@@ -120,18 +147,22 @@ export class BookingPage {
     this.slotsRequest = this.scheduling.availability({ serviceId: this.serviceId(), date }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: response => { this.slots.set(response.slots); this.slotsLoading.set(false);
         this.dateSnapshot.update(snapshot => { if (!snapshot) return null; const updated = new Set(snapshot); if (response.slots.length) updated.add(date); else updated.delete(date); return updated; }); },
-      error: cause => { this.slotsError.set(normalizeApiError(cause).message); this.slotsLoading.set(false); },
+      error: cause => {
+        const error = normalizeApiError(cause);
+        if (error.code === 'SERVICE_NOT_FOUND') { this.recoverUnavailableService(); return; }
+        this.slotsError.set(error.message); this.slotsLoading.set(false);
+      },
     });
   }
 
   chooseSlot(slot: TimeSlot): void {
-    if (!this.slots().includes(slot) || this.submitting() || this.reviewing() || this.uncertain()) return;
+    if (!this.slots().includes(slot) || this.submitting() || this.reviewing() || this.uncertain() || this.servicesLoading()) return;
     this.selected.set(slot);
     this.submitError.set('');
   }
 
   review(): void {
-    if (this.service() && this.selected() && !this.submitting() && !this.uncertain()) {
+    if (this.service() && this.selected() && !this.servicesLoading() && !this.submitting() && !this.uncertain()) {
       this.submitError.set('');
       this.reviewing.set(true);
     }
@@ -146,6 +177,9 @@ export class BookingPage {
     if (customerBookingDateRule(clinicDateKey(new Date(slot.startsAt)))?.disabled) {
       this.reviewing.set(false); this.submitError.set('Não há atendimento aos domingos. Escolha outra data.'); this.loadSlots(); return;
     }
+    // Do not let a late read reset the form while the outcome of a write is unknown.
+    this.datesRequest?.unsubscribe();
+    this.datesLoading.set(false);
     this.submitting.set(true);
     this.submitError.set('');
     this.scheduling.createAppointment({ serviceId: service.id, startsAt: slot.startsAt }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
@@ -159,11 +193,10 @@ export class BookingPage {
           this.uncertain.set(true);
         } else if (error.code === 'APPOINTMENT_LIMIT_REACHED') {
           this.limitReached.set(true);
-        } else if (['APPOINTMENT_CONFLICT', 'VALIDATION_ERROR', 'SERVICE_NOT_FOUND'].includes(error.code)) {
+        } else if (error.code === 'SERVICE_NOT_FOUND') {
+          this.recoverUnavailableService();
+        } else if (['APPOINTMENT_CONFLICT', 'VALIDATION_ERROR'].includes(error.code)) {
           this.reviewing.set(false);
-          if (error.code === 'SERVICE_NOT_FOUND') {
-            this.serviceId.set(''); this.loadServices();
-          }
           this.loadSlots(); this.loadDates();
         }
       },

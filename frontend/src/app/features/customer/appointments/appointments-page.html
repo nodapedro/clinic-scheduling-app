@@ -1,7 +1,13 @@
 <div class="appointments-layout">
-  <a appActionCard [expanded]="true" routerLink="/customer/booking"><span class="text-caption action-support">Precisa de atendimento?</span><span class="action-title">Agendar horário</span></a>
+  <a class="mobile-booking-action" routerLink="/customer/booking">
+    <span class="mobile-booking-copy"><span class="text-caption action-support">Precisa de atendimento?</span><span class="action-title">Agendar horário</span></span>
+    <svg class="booking-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10" /></svg>
+  </a>
   <section class="foundation-panel stack">
-    <h1>Meus agendamentos</h1>
+    <header class="appointments-heading">
+      <h1 #resultsHeading tabindex="-1">Meus agendamentos</h1>
+      <a class="ui-button booking-action" data-variant="primary" data-size="standard" routerLink="/customer/booking"><app-ui-icon name="plus" /> Novo agendamento</a>
+    </header>
     <div class="filter-container" #filterContainer (keydown.escape)="onFilterEscape($event)" (focusout)="onFilterFocusOut($event)">
       <button appButton #filterTrigger type="button" variant="secondary" class="filter-trigger" aria-controls="appointment-status-options" [attr.aria-expanded]="filterOpen()" [attr.aria-label]="'Filtrar por situação: ' + filterLabel()" [disabled]="cancelling()" (click)="toggleFilter()">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
@@ -18,24 +24,35 @@
     @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton type="button" variant="secondary" (click)="load()">Tentar novamente</button> }
     @else if (!appointments().length) { <app-empty-state title="Nenhum agendamento encontrado" description="Agende um atendimento ou altere o filtro." /> }
     @else {
-      <div class="appointment-grid">
-        @for (appointment of appointments(); track appointment.id) {
+      @for (group of [activeItems(), historyItems()]; track $index) {
+      @if (group.length) {
+        <section class="appointment-group stack" [attr.aria-labelledby]="$index === 0 ? 'active-heading' : 'history-heading'">
+          <h2 class="group-heading" [id]="$index === 0 ? 'active-heading' : 'history-heading'">{{ $index === 0 ? 'Atendimentos ativos' : 'Histórico' }}</h2>
+          <div class="appointment-grid">
+        @for (appointment of group; track appointment.id) {
           <article class="appointment stack">
-            <div class="appointment-meta"><h2>{{ appointment.serviceName }}</h2><app-status-badge [status]="appointment.status" /></div><p class="meta-line"><app-ui-icon name="calendar" />{{ formatDate(appointment.startsAt) }}</p><p class="meta-line"><app-ui-icon name="clock" />{{ formatTime(appointment.startsAt) }} – {{ formatTime(appointment.endsAt) }}</p><p class="resource-value"><span>{{ appointment.durationSnapshot }} min</span><strong>{{ formatPrice(appointment.priceSnapshot) }}</strong></p>
+            <div class="appointment-meta"><h3>{{ appointment.serviceName }}</h3><app-status-badge [status]="appointment.status" /></div><p class="meta-line"><app-ui-icon name="calendar" />{{ formatDate(appointment.startsAt) }}</p><p class="meta-line"><app-ui-icon name="clock" />{{ formatTime(appointment.startsAt) }} – {{ formatTime(appointment.endsAt) }}</p><p class="resource-value"><span>{{ appointment.durationSnapshot }} min</span><strong>{{ formatPrice(appointment.priceSnapshot) }}</strong></p>
             @if (cancellation() === appointment.id) {
               <p>Deseja cancelar este atendimento? O horário será liberado.</p>
               @if (cancelError()) { <p class="error" role="alert">{{ cancelError() }}</p> }
               <div class="actions"><button appButton type="button" variant="secondary" [disabled]="cancelling()" (click)="dismissCancel()">Manter</button><button appButton type="button" variant="danger" [loading]="cancelling()" (click)="confirmCancel(appointment)">Confirmar cancelamento</button></div>
             } @else if (canCancel(appointment)) {
-              <button appButton type="button" variant="secondary" [disabled]="cancelling()" (click)="requestCancel(appointment)">Cancelar agendamento</button>
+              <button appButton class="cancel-appointment" size="compact" type="button" variant="secondary" [disabled]="cancelling()" (click)="requestCancel(appointment)">Cancelar agendamento</button>
             }
           </article>
         }
-      </div>
+          </div>
+        </section>
+      }
+    }
     }
     @if (pagination(); as pages) {
       @if (pages.totalPages > 1) {
-        <div class="pagination"><button appButton type="button" variant="secondary" size="compact" [disabled]="pages.page <= 1 || cancelling()" (click)="load(pages.page - 1)">Anterior</button><span>Página {{ pages.page }} de {{ pages.totalPages }}</span><button appButton type="button" variant="secondary" size="compact" [disabled]="pages.page >= pages.totalPages || cancelling()" (click)="load(pages.page + 1)">Próxima</button></div>
+        <nav class="appointment-pagination" aria-label="Paginação de agendamentos">
+          <button appButton size="compact" type="button" variant="secondary" aria-label="Página anterior" [disabled]="pages.page <= 1 || cancelling()" (click)="goToPage(pages.page - 1)"><app-ui-icon name="left" /><span class="page-button-label">Anterior</span></button>
+          <span class="page-indicator" aria-live="polite">Página {{ pages.page }} de {{ pages.totalPages }}</span>
+          <button appButton size="compact" type="button" variant="secondary" aria-label="Próxima página" [disabled]="pages.page >= pages.totalPages || cancelling()" (click)="goToPage(pages.page + 1)"><span class="page-button-label">Próxima</span><app-ui-icon name="right" /></button>
+        </nav>
       }
     }
   </section>

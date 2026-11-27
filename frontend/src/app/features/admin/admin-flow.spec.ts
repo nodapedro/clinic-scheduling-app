@@ -6,6 +6,7 @@ import { apiInterceptor } from '../../core/api/api.interceptor';
 import type { AppointmentDetails, Service, BusinessHours, BlockedPeriod } from '../../core/api/api-contracts';
 import { CSRF_HEADER, CSRF_URL } from '../../core/api/csrf-token.service';
 import { addCalendarDays, clinicDateKey } from '../../shared/utils/clinic-format';
+import { appointmentColumns, appointmentPageSize } from '../../shared/utils/appointment-page-size';
 import { AgendaPage } from './agenda-page';
 import { createAgendaDateRule } from './agenda-date-policy';
 import { ResourcesPage, type ResourceKind } from './resources-page';
@@ -39,7 +40,7 @@ describe('Administrative workflows', () => {
     const fixture = TestBed.createComponent(AgendaPage);
     http.expectOne('/api/admin/business-hours').flush({ businessHours: [hours] });
     http.expectOne('/api/admin/blocked-periods').flush({ blockedPeriods: [] });
-    http.expectOne(req => req.url === '/api/admin/appointments' && req.params.get('date') === clinicDateKey()).flush(page(items));
+    http.expectOne(req => req.url === '/api/admin/appointments' && req.params.get('date') === clinicDateKey() && req.params.get('sort') === 'priority' && req.params.get('limit') === String(appointmentPageSize(window.innerWidth, window.innerHeight, 'admin')) && req.params.get('groupedColumns') === (appointmentColumns(window.innerWidth, 'admin')?.toString() ?? null)).flush(page(items));
     flushCalendar(items.map(a => clinicDateKey(new Date(a.startsAt))));
     fixture.detectChanges(); return fixture;
   }

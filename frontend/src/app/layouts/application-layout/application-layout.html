@@ -1,4 +1,4 @@
-<div class="page-container layout">
+<div class="page-container layout" [class.appointment-list-route]="appointmentListRoute()">
   <a class="skip-link visually-hidden" href="#main-content" (click)="skipToContent($event)">
     Pular para o conteúdo
   </a>
@@ -34,7 +34,7 @@
       </button>
       <div class="mobile-navigation">
         <nav class="navigation menu-links" [attr.aria-label]="navigation.label">
-          @for (item of navigation.items; track item.label) {
+          @for (item of menuItems(); track item.label) {
             @if (item.path === '/login') {
               @if (!session.isAuthenticated()) { <button appButton type="button" (click)="goToLogin()">Entrar</button> }
             } @else if (kind === 'public') {

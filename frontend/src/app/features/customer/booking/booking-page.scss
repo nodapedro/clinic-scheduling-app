@@ -19,3 +19,8 @@ app-status-badge { align-self: start; }
 .summary .summary-status{justify-content:flex-end}.summary-status dd{margin:0}a.ui-button{text-decoration:none}
 
 .slot-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); }
+
+.service-notice { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-danger); border-radius: var(--radius-md); background: var(--color-status-cancelled-background); color: var(--color-danger); }
+.service-notice-title { display: flex; align-items: center; gap: var(--space-2); }
+.service-notice-title svg { inline-size: var(--icon-size-sm); block-size: var(--icon-size-sm); flex: none; }
+.service-notice p { font-size: var(--font-size-small); margin: 0; }

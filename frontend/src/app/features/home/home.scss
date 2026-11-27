@@ -13,3 +13,7 @@
 .procedure-list{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:var(--space-3) var(--space-6);margin:0;max-inline-size:44rem;align-items:start}.procedure-list dt{font-style:italic;font-weight:400;overflow-wrap:anywhere}.procedure-list dd{margin:0;white-space:nowrap;text-align:start;font-variant-numeric:tabular-nums}
 
 @media(min-width:64rem){.home-grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-areas:"hero action" "services about";align-items:stretch}.hero{grid-area:hero;grid-row:auto}.booking-action{grid-area:action;height:100%}.about{grid-area:about}.services{grid-area:services;grid-column:auto}.procedure-list{max-inline-size:none;grid-template-columns:minmax(0,1fr) max-content}}
+
+@media (min-width: 64rem) { .home-grid.catalogue-empty { grid-template-areas: "hero action" "about about"; } }
+.about > #servicos { position: absolute; }
+.about { position: relative; }

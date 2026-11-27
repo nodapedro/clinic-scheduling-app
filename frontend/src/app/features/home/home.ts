@@ -1,3 +1,4 @@
+import { PublicCatalogueState } from '../../core/api/public-catalogue-state';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -15,9 +16,11 @@ export class Home {
   private readonly api = inject(ClinicApi);
   private readonly destroy = inject(DestroyRef);
   private readonly session = inject(SessionStore);
+  private readonly catalogueState = inject(PublicCatalogueState);
   readonly services = signal<Service[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly showServices = computed(() => this.loading() || !!this.error() || this.services().length > 0);
   readonly formatPrice = formatPrice;
   readonly role = computed(() => this.session.user()?.role);
   readonly destination = computed(() => this.role() === 'ADMIN' ? '/admin' : this.role() === 'CUSTOMER' ? '/customer/booking' : '/login');
@@ -25,9 +28,9 @@ export class Home {
   constructor() { this.load(); }
   load(): void {
     if (this.loading()) return;
-    this.loading.set(true); this.error.set('');
+    this.loading.set(true); this.error.set(''); this.catalogueState.hasServices.set(null);
     this.api.services().pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: response => { this.services.set(response.services); this.loading.set(false); },
+      next: response => { this.services.set(response.services); this.loading.set(false); this.catalogueState.hasServices.set(response.services.length > 0); },
       error: cause => { this.error.set(normalizeApiError(cause).message); this.loading.set(false); },
     });
   }
