@@ -1,3 +1,4 @@
+import { featureTestProviders } from '../../core/api/feature-test-providers';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -26,7 +27,7 @@ function navLinks(root: HTMLElement): HTMLAnchorElement[] {
 
 describe('ApplicationLayout', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting()] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting(), ...featureTestProviders] }).compileComponents();
   });
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
@@ -35,6 +36,8 @@ describe('ApplicationLayout', () => {
     const fixture = await renderAt('/');
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelectorAll('main')).toHaveLength(1);
+    expect(root.querySelector('.brand img')?.getAttribute('src')).toBe('brand/rosangela-noda-wordmark.png');
+    expect(root.querySelector('.brand img')?.getAttribute('alt')).toBe('Rosangela Noda — Podologia');
     expect(navLinks(root)).toHaveLength(0);
     expect(root.querySelector('#main-navigation button')?.textContent?.trim()).toBe('Entrar');
     expect(Array.from(root.querySelectorAll('#mobile-navigation nav a')).map(link => link.getAttribute('href'))).toEqual(['/#inicio', '/#servicos', '/#sobre']);

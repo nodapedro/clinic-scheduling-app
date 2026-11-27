@@ -4,7 +4,7 @@
   </a>
 
   <header class="header" [class.account-mode]="session.isAuthenticated()">
-    <a class="brand" [routerLink]="navigation.brandPath" [fragment]="kind === 'public' ? 'inicio' : undefined"><span>Clínica de podologia</span></a>
+    <a class="brand" [routerLink]="navigation.brandPath" [fragment]="kind === 'public' ? 'inicio' : undefined"><img class="brand-logo" src="brand/rosangela-noda-wordmark.png" alt="Rosangela Noda — Podologia" width="810" height="191" /></a>
     <nav id="main-navigation" class="navigation desktop-navigation" [attr.aria-label]="navigation.label">
       @if (kind === 'public') {
         @if (workspacePath(); as path) { <a class="navigation-link" [routerLink]="path">Minha área</a> }

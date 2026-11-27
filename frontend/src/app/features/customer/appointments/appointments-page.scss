@@ -1,0 +1,34 @@
+:host { display: block; }
+.appointments-layout { display: grid; gap: var(--layout-gap); }
+.action-support { font-style: italic; font-weight: var(--font-weight-light); }
+.action-title { font-size: var(--font-size-h2); font-weight: var(--font-weight-medium); }
+.appointment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--layout-gap); }
+.appointment { padding: var(--space-4); background: var(--color-background); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.appointment h2 { font-size: var(--font-size-h3); }
+.appointment-meta, .pagination, .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.actions button { flex: 1 1 auto; }
+.error { color: var(--color-danger); }
+.filter-container { position: relative; min-inline-size: 0; }
+.filter-trigger { inline-size: 100%; justify-content: flex-start; text-align: start; font-size: var(--font-size-small); font-weight: var(--font-weight-regular); }
+.filter-trigger svg { inline-size: 1.125rem; block-size: 1.125rem; flex: none; }
+.filter-trigger span { flex: 1; min-inline-size: 0; }
+.filter-trigger .filter-chevron { margin-inline-start: auto; }
+.filter-trigger[aria-expanded="true"] .filter-chevron { transform: rotate(180deg); }
+.status-filter {
+  display: none; position: absolute; z-index: 2; inset-inline: 0;
+  inset-block-start: calc(100% + var(--space-2)); padding: var(--space-2);
+  background: var(--color-background); border-radius: var(--radius-md);
+  box-shadow: 0 4px 16px rgb(98 66 62 / 12%);
+  max-block-size: min(18rem, 50dvh); overflow-y: auto;
+}
+.status-filter.is-open { display: grid; gap: var(--space-1); }
+.status-filter button { min-inline-size: 0; justify-content: space-between; text-align: start; font-weight: var(--font-weight-regular); }
+.filter-check { visibility: hidden; }
+.status-filter button[aria-pressed="true"] .filter-check { visibility: visible; }
+@media (min-width: 64rem) {
+  .filter-trigger { display: none; }
+  .status-filter, .status-filter.is-open { display: flex; flex-wrap: wrap; gap: var(--space-2); position: static; padding: 0; background: none; box-shadow: none; max-block-size: none; overflow: visible; }
+  .status-filter button { justify-content: center; text-align: center; font-weight: var(--font-weight-medium); }
+  .filter-check { display: none; }
+}
+@media (min-width: 64rem) { .appointments-layout { grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); align-items: stretch; } .appointments-layout > a { grid-column: 2; grid-row: 1; align-self: stretch; } .appointments-layout > section { grid-column: 1; grid-row: 1; } }

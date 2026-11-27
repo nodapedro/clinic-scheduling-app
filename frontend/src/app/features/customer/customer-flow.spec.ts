@@ -1,0 +1,206 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { apiInterceptor } from '../../core/api/api.interceptor';
+import type { AppointmentDetails, Service, TimeSlot } from '../../core/api/api-contracts';
+import { CSRF_HEADER, CSRF_URL } from '../../core/api/csrf-token.service';
+import { addCalendarDays, clinicDateKey, formatClinicTime, formatPrice } from '../../shared/utils/clinic-format';
+import { Home } from '../home/home';
+import { BookingPage } from './booking/booking-page';
+import { AppointmentsPage } from './appointments/appointments-page';
+
+const service: Service = { id: 'service-1', name: 'Tratamento podológico', description: 'Atendimento', price: '120.00', durationMinutes: 60, isActive: true, createdAt: '', updatedAt: '' };
+const other: Service = { ...service, id: 'service-2', name: 'Outro procedimento' };
+const token = 'a'.repeat(64);
+const date = addCalendarDays(clinicDateKey(), 1);
+const slot: TimeSlot = { startsAt: `${date}T13:00:00.000Z`, endsAt: `${date}T14:00:00.000Z` };
+const appointment: AppointmentDetails = { ...slot, id: 'appointment-1', serviceId: service.id, customerId: 'customer-1', status: 'PENDING', priceSnapshot: '120.00', durationSnapshot: 60, serviceName: service.name, customerName: 'Example', customerPhone: '43999999999', createdAt: '', updatedAt: '' };
+const pageResponse = (items: AppointmentDetails[], page = 1, totalPages = 1) => ({ appointments: items, pagination: { page, limit: 20, total: totalPages === 2 ? 21 : items.length, totalPages } });
+
+function expectAvailability(http: HttpTestingController, id: string, day: string) {
+  return http.expectOne(req => req.url === '/api/availability' && req.params.get('serviceId') === id && req.params.get('date') === day);
+}
+function availability(id: string, day: string, slots: TimeSlot[] = [slot]) {
+  return { serviceId: id, date: day, timezone: 'America/Sao_Paulo', durationMinutes: 60, slotIntervalMinutes: 15, slots };
+}
+
+describe('Customer booking and catalogue', () => {
+  let http: HttpTestingController;
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [Home, BookingPage, AppointmentsPage], providers: [provideRouter([]), provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting()] }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+
+  function booking() {
+    const fixture = TestBed.createComponent(BookingPage);
+    http.expectOne('/api/services').flush({ services: [service, other] });
+    fixture.detectChanges();
+    return fixture;
+  }
+  function choose(fixture: ReturnType<typeof booking>) {
+    const component = fixture.componentInstance;
+    component.chooseDate(date);
+    component.chooseService(service.id);
+    expectAvailability(http, service.id, date).flush(availability(service.id, date));
+    component.chooseSlot(slotFrom(component));
+    component.review();
+    fixture.detectChanges();
+    return component;
+  }
+  function slotFrom(component: BookingPage): TimeSlot { return component.slots()[0]; }
+  function list(items = [appointment], totalPages = 1) {
+    const fixture = TestBed.createComponent(AppointmentsPage);
+    http.expectOne(req => req.url === '/api/appointments' && req.params.get('page') === '1' && req.params.get('status') === null).flush(pageResponse(items, 1, totalPages));
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('loads the actual public catalogue and links a guest to login with a booking destination', () => {
+    const fixture = TestBed.createComponent(Home);
+    http.expectOne('/api/services').flush({ services: [service] });
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('#servicos')?.textContent).toContain(service.name);
+    expect(root.querySelector('.booking-action')?.getAttribute('href')).toBe('/login?returnUrl=%2Fcustomer%2Fbooking');
+  });
+  it('handles an empty catalogue without requesting availability', () => {
+    const fixture = TestBed.createComponent(BookingPage);
+    http.expectOne('/api/services').flush({ services: [] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nenhum procedimento disponível');
+    http.expectNone('/api/availability');
+  });
+  it('clears old availability and selection when service or date changes', () => {
+    const fixture = booking(); const component = fixture.componentInstance;
+    component.chooseDate(date);
+    component.chooseService(service.id);
+    const previous = expectAvailability(http, service.id, date);
+    component.chooseService(other.id);
+    expect(previous.cancelled).toBe(true);
+    expectAvailability(http, other.id, date).flush(availability(other.id, date));
+    component.chooseSlot(slotFrom(component));
+    const nextDate = addCalendarDays(date, 1);
+    component.chooseDate(nextDate);
+    expect(component.selected()).toBeNull();
+    expectAvailability(http, other.id, nextDate).flush(availability(other.id, nextDate, []));
+    expect(component.slots()).toEqual([]);
+  });
+  it('requires review and sends only the selected service and unchanged UTC instant with CSRF', () => {
+    const fixture = booking(); const component = fixture.componentInstance;
+    component.confirm(); http.expectNone(CSRF_URL);
+    choose(fixture);
+    expect(fixture.nativeElement.textContent).toContain('Revise seu agendamento');
+    component.confirm(); component.confirm();
+    http.expectOne(CSRF_URL).flush({ csrfToken: token });
+    const req = http.expectOne('/api/appointments');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get(CSRF_HEADER)).toBe(token);
+    expect(req.request.body).toEqual({ serviceId: service.id, startsAt: slot.startsAt });
+    req.flush({ appointment });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Agendamento solicitado!');
+    expect(fixture.nativeElement.textContent).toContain('Pendente');
+  });
+  it('refreshes availability and requires a new selection after a booking conflict', () => {
+    const fixture = booking(); const component = choose(fixture);
+    component.confirm(); http.expectOne(CSRF_URL).flush({ csrfToken: token });
+    http.expectOne('/api/appointments').flush({ error: { code: 'APPOINTMENT_CONFLICT' } }, { status: 409, statusText: 'Conflict' });
+    expectAvailability(http, service.id, date).flush(availability(service.id, date, []));
+    fixture.detectChanges();
+    expect(component.selected()).toBeNull();
+    expect(component.reviewing()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Este horário não está mais disponível');
+    http.expectNone('/api/appointments');
+  });
+  it('does not repeat an uncertain booking write', () => {
+    const fixture = booking(); const component = choose(fixture);
+    component.confirm(); http.expectOne(CSRF_URL).flush({ csrfToken: token });
+    http.expectOne('/api/appointments').flush({ error: { code: 'INTERNAL_SERVER_ERROR' } }, { status: 500, statusText: 'Server error' });
+    fixture.detectChanges();
+    expect(component.uncertain()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Consulte seus agendamentos');
+    component.confirm(); http.expectNone('/api/appointments');
+  });
+  it('lists and filters appointments on the server and paginates', () => {
+    const fixture = list([appointment], 2); const component = fixture.componentInstance;
+    expect(fixture.nativeElement.textContent).toContain(service.name);
+    component.load(2);
+    http.expectOne(req => req.url === '/api/appointments' && req.params.get('page') === '2').flush(pageResponse([appointment], 2, 2));
+    expect(component.pagination()?.page).toBe(2);
+    fixture.detectChanges();
+    const filters = fixture.nativeElement.querySelectorAll('.status-filter button') as NodeListOf<HTMLButtonElement>;
+    expect(filters).toHaveLength(5);
+    expect(filters[0].getAttribute('aria-pressed')).toBe('true');
+    filters[0].click();
+    http.expectNone(req => req.url === '/api/appointments');
+    filters[4].click();
+    http.expectOne(req => req.url === '/api/appointments' && req.params.get('status') === 'CANCELLED' && req.params.get('page') === '1').flush(pageResponse([], 1, 0));
+    expect(component.appointments()).toEqual([]);
+    fixture.detectChanges();
+    expect(filters[4].getAttribute('aria-pressed')).toBe('true');
+    expect(filters[0].getAttribute('aria-pressed')).toBe('false');
+  });
+  it('opens the compact status disclosure and applies the selected status only once', () => {
+    const fixture = list();
+    const root: HTMLElement = fixture.nativeElement;
+    const trigger = root.querySelector<HTMLButtonElement>('.filter-trigger')!;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click(); fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(root.querySelector('.status-filter')?.classList.contains('is-open')).toBe(true);
+    const pending = root.querySelectorAll<HTMLButtonElement>('.status-filter button')[1];
+    pending.click();
+    http.expectOne(req => req.url === '/api/appointments' && req.params.get('status') === 'PENDING' && req.params.get('page') === '1').flush(pageResponse([appointment]));
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.textContent).toContain('Pendentes');
+    expect(pending.getAttribute('aria-pressed')).toBe('true');
+    trigger.click(); fixture.detectChanges(); pending.click();
+    http.expectNone(req => req.url === '/api/appointments');
+    fixture.detectChanges(); expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+  it('dismisses the status disclosure with Escape and outside click without changing status', () => {
+    const fixture = list();
+    const root: HTMLElement = fixture.nativeElement;
+    const trigger = root.querySelector<HTMLButtonElement>('.filter-trigger')!;
+    trigger.click(); fixture.detectChanges();
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    fixture.detectChanges(); expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click(); fixture.detectChanges();
+    document.body.click(); fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.componentInstance.status()).toBe('');
+    http.expectNone(req => req.url === '/api/appointments');
+  });
+  it('opts into the expanded action card without changing its booking destination', () => {
+    const fixture = list();
+    const card = fixture.nativeElement.querySelector('a[appActionCard]') as HTMLAnchorElement;
+    expect(card.classList.contains('action-card-expanded')).toBe(true);
+    expect(card.getAttribute('href')).toBe('/customer/booking');
+    expect(card.querySelector('.direction')?.getAttribute('aria-hidden')).toBe('true');
+  });
+  it('only offers cancellation for future active appointments and requires explicit confirmation', () => {
+    const fixture = list(); const component = fixture.componentInstance;
+    expect(component.canCancel(appointment)).toBe(true);
+    expect(component.canCancel({ ...appointment, status: 'COMPLETED' })).toBe(false);
+    expect(component.canCancel({ ...appointment, startsAt: '2000-01-01T00:00:00Z' })).toBe(false);
+    component.confirmCancel(appointment); http.expectNone(CSRF_URL);
+    component.requestCancel(appointment); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Confirmar cancelamento');
+    component.confirmCancel(appointment); component.confirmCancel(appointment);
+    http.expectOne(CSRF_URL).flush({ csrfToken: token });
+    const req = http.expectOne('/api/appointments/appointment-1/cancel');
+    expect(req.request.method).toBe('PATCH'); expect(req.request.body).toEqual({});
+    req.flush({ appointment: { ...appointment, status: 'CANCELLED' } });
+    http.expectOne(req => req.url === '/api/appointments' && req.method === 'GET').flush(pageResponse([{ ...appointment, status: 'CANCELLED' }]));
+    expect(component.appointments()[0].status).toBe('CANCELLED');
+  });
+  it('formats dates in the clinic timezone and handles the inclusive booking window across months', () => {
+    expect(clinicDateKey(new Date('2026-12-01T02:00:00Z'))).toBe('2026-11-30');
+    expect(formatClinicTime('2026-12-01T02:00:00Z')).toBe('23:00');
+    expect(addCalendarDays('2026-12-31', 60)).toBe('2027-03-01');
+    expect(formatPrice('120.00')).toContain('120,00');
+  });
+});

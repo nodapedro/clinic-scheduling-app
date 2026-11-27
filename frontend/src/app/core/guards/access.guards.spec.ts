@@ -1,3 +1,4 @@
+import { featureTestProviders } from '../api/feature-test-providers';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -7,7 +8,7 @@ import { filter, firstValueFrom } from 'rxjs';
 import { App } from '../../app';
 import { appConfig } from '../../app.config';
 import type { PublicUser, UserRole } from '../api/api-contracts';
-import { SchedulingApi } from '../api/scheduling-api';
+import { ApiClient } from '../api/api-client';
 import { SessionStore } from '../session/session-store';
 import { authenticatedDestination, safeReturnPath } from './access-navigation';
 
@@ -22,7 +23,7 @@ describe('Workspace access', () => {
   let session: SessionStore;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting(), provideLocationMocks()] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting(), ...featureTestProviders, provideLocationMocks()] }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     session = TestBed.inject(SessionStore);
@@ -149,7 +150,7 @@ describe('Workspace access', () => {
   it('redirects a currently open protected page on a real normalized session-expiry response', async () => {
     await at('/customer/booking', 'CUSTOMER');
     const navigation = navigationTo('login');
-    const result = firstValueFrom(TestBed.inject(SchedulingApi).appointments());
+    const result = firstValueFrom(TestBed.inject(ApiClient).get('/api/appointments'));
     const rejection = expect(result).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
     http.expectOne('/api/appointments').flush(error('SESSION_EXPIRED'), { status: 401, statusText: 'Unauthorized' });
     await rejection;

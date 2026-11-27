@@ -4,7 +4,8 @@
 .layout { display: flex; flex-direction: column; gap: var(--layout-gap); min-block-size: 100dvh; padding-block: var(--page-gutter); }
 .skip-link:focus { position: fixed; z-index: 30; inset-block-start: var(--space-2); inset-inline-start: var(--space-2); padding: var(--space-3); background: var(--color-background); border-radius: var(--radius-md); }
 .header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: var(--layout-gap); }
-.brand { display: flex; align-items: center; min-inline-size: 0; min-block-size: var(--header-height); padding-inline: var(--space-4); background: var(--color-surface); color: var(--color-text); font-weight: var(--font-weight-light); font-size: var(--font-size-h3); text-decoration: none; overflow-wrap: anywhere; border-radius: var(--radius-lg); }
+.brand { display: flex; align-items: center; min-inline-size: 0; min-block-size: var(--header-height); padding-inline: var(--panel-padding); background: var(--color-surface); color: var(--color-text); text-decoration: none; border-radius: var(--radius-lg); }
+.brand-logo { inline-size: min(100%, 10rem); block-size: auto; max-block-size: 2.25rem; object-fit: contain; object-position: left center; }
 .menu-toggle, .menu-close { inline-size: var(--header-height); min-block-size: var(--header-height); padding: var(--space-2); border-radius: var(--radius-lg); }
 .desktop-navigation { display: none; }
 .navigation-link { display: flex; align-items: center; min-block-size: var(--control-height-compact); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--color-text-secondary); font-weight: var(--font-weight-light); text-decoration: none; overflow-wrap: anywhere; touch-action: manipulation; transition: background-color 120ms ease-out, transform 120ms ease-out; }
@@ -76,7 +77,7 @@
 .preview-note a { color: inherit; }
 .layout:has(.preview-note) { padding-block-end: calc(var(--page-gutter) + 3rem); }
 @media (min-width: bp.$breakpoint-desktop) {
-  .header { display: flex; align-items: center; background: var(--color-surface); border-radius: var(--radius-lg); padding-inline: var(--space-4); min-block-size: var(--header-height); }
+  .header { display: flex; align-items: center; background: var(--color-surface); border-radius: var(--radius-lg); padding-inline: var(--panel-padding); min-block-size: var(--header-height); }
   .brand { background: transparent; padding: 0; flex: 1; }
   .menu-toggle { display: none; }
   .account-mode .menu-toggle { display: inline-flex; }

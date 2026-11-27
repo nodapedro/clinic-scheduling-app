@@ -1,5 +1,15 @@
-<div class="landing-foundation">
-  <section id="inicio" class="foundation-panel stack"><h1>Clínica de podologia</h1><p>Sistema de agendamento para clínica de podologia.</p></section>
-  <section id="sobre" class="foundation-panel stack"><h2>Sobre a clínica</h2><p>As informações institucionais serão disponibilizadas nesta seção.</p></section>
-  <section id="servicos" class="foundation-panel stack"><h2>Procedimentos</h2><p>O catálogo de serviços será disponibilizado nesta seção.</p></section>
+<div class="landing-foundation home-grid">
+  <section id="inicio" class="foundation-panel stack hero">
+    <p class="text-caption">Rosangela Noda · Podologia</p>
+    <h1 class="text-display"><strong>Cuidado especializado</strong><br /><em>para a saúde dos seus pés.</em></h1>
+    <p>Conheça os procedimentos disponíveis e solicite seu atendimento de forma prática.</p>
+  </section>
+  <a class="booking-action" appActionCard [routerLink]="destination()" [queryParams]="returnParams()"><span class="text-caption">{{ role() === 'ADMIN' ? 'Gerencie os atendimentos' : 'Se interessou?' }}</span><span class="action-title">{{ role() === 'ADMIN' ? 'Área administrativa' : 'Agendar horário' }}</span></a>
+  <section id="sobre" class="foundation-panel stack about"><h2>Sobre a clínica</h2><p>Um espaço dedicado ao cuidado e à saúde dos pés. Consulte os procedimentos disponíveis e escolha o melhor horário para seu atendimento.</p></section>
+  <section id="servicos" class="foundation-panel stack services"><h2>Procedimentos</h2>
+    @if (loading()) { <app-loading-indicator label="Carregando procedimentos…" /> }
+    @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton variant="secondary" type="button" (click)="load()">Tentar novamente</button> }
+    @else if (!services().length) { <p>Nenhum procedimento disponível no momento.</p> }
+    @else { <div class="service-grid">@for (item of services(); track item.id) { <article class="service stack"><h3>{{ item.name }}</h3>@if (item.description) { <p>{{ item.description }}</p> }<p>{{ item.durationMinutes }} min · <strong>{{ formatPrice(item.price) }}</strong></p></article> }</div> }
+  </section>
 </div>

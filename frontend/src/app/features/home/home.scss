@@ -1,0 +1,11 @@
+:host { display: block; }
+.hero { justify-content: center; min-block-size: 14rem; }
+.hero strong { font-weight: var(--font-weight-bold); }
+.hero em { font-weight: var(--font-weight-light); }
+.hero p, .about p { max-inline-size: 65ch; }
+.booking-action .text-caption { font-style: italic; font-weight: var(--font-weight-light); }
+.action-title { font-size: var(--font-size-h2); font-weight: var(--font-weight-medium); }
+.service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--layout-gap); }
+.service { padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-background); overflow-wrap: anywhere; }
+.error { color: var(--color-danger); }
+@media (min-width: 64rem) { .home-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .hero { grid-row: span 2; } .services { grid-column: 1 / -1; } }

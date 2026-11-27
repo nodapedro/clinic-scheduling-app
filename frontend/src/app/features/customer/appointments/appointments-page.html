@@ -1,0 +1,44 @@
+<div class="appointments-layout">
+  <a appActionCard [expanded]="true" routerLink="/customer/booking"><span class="text-caption action-support">Precisa de atendimento?</span><span class="action-title">Agendar horário</span></a>
+  <section class="foundation-panel stack">
+    <h1>Meus agendamentos</h1>
+    <div class="filter-container" #filterContainer (keydown.escape)="onFilterEscape($event)" (focusout)="onFilterFocusOut($event)">
+      <button appButton #filterTrigger type="button" variant="secondary" class="filter-trigger" aria-controls="appointment-status-options" [attr.aria-expanded]="filterOpen()" [attr.aria-label]="'Filtrar por situação: ' + filterLabel()" [disabled]="cancelling()" (click)="toggleFilter()">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+        <span>{{ status() === '' ? 'Todos os agendamentos' : filterLabel() }}</span>
+        <svg class="filter-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      <div class="status-filter" id="appointment-status-options" [class.is-open]="filterOpen()" role="group" aria-label="Filtrar por situação">
+        @for (filter of filters; track filter.value) {
+          <button appButton type="button" size="compact" [variant]="status() === filter.value ? 'primary' : 'secondary'" [attr.aria-pressed]="status() === filter.value" [disabled]="cancelling()" (click)="setStatus(filter.value)"><span>{{ filter.label }}</span><span class="filter-check" aria-hidden="true">✓</span></button>
+        }
+      </div>
+    </div>
+    @if (loading()) { <app-loading-indicator label="Carregando agendamentos…" /> }
+    @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton type="button" variant="secondary" (click)="load()">Tentar novamente</button> }
+    @else if (!appointments().length) { <app-empty-state title="Nenhum agendamento encontrado" description="Você pode agendar um novo atendimento ou alterar o filtro." /> }
+    @else {
+      <div class="appointment-grid">
+        @for (appointment of appointments(); track appointment.id) {
+          <article class="appointment stack">
+            <div class="appointment-meta"><span class="text-muted">{{ formatDate(appointment.startsAt) }} · {{ formatTime(appointment.startsAt) }}</span><app-status-badge [status]="appointment.status" /></div>
+            <h2>{{ appointment.serviceName }}</h2>
+            <p>{{ appointment.durationSnapshot }} min · {{ formatPrice(appointment.priceSnapshot) }}</p>
+            @if (cancellation() === appointment.id) {
+              <p>Deseja cancelar este atendimento? O horário será liberado.</p>
+              @if (cancelError()) { <p class="error" role="alert">{{ cancelError() }}</p> }
+              <div class="actions"><button appButton type="button" variant="secondary" [disabled]="cancelling()" (click)="dismissCancel()">Manter</button><button appButton type="button" variant="danger" [loading]="cancelling()" (click)="confirmCancel(appointment)">Confirmar cancelamento</button></div>
+            } @else if (canCancel(appointment)) {
+              <button appButton type="button" variant="secondary" [disabled]="cancelling()" (click)="requestCancel(appointment)">Cancelar agendamento</button>
+            }
+          </article>
+        }
+      </div>
+    }
+    @if (pagination(); as pages) {
+      @if (pages.totalPages > 1) {
+        <div class="pagination"><button appButton type="button" variant="secondary" size="compact" [disabled]="pages.page <= 1 || cancelling()" (click)="load(pages.page - 1)">Anterior</button><span>Página {{ pages.page }} de {{ pages.totalPages }}</span><button appButton type="button" variant="secondary" size="compact" [disabled]="pages.page >= pages.totalPages || cancelling()" (click)="load(pages.page + 1)">Próxima</button></div>
+      }
+    }
+  </section>
+</div>

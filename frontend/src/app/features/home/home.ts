@@ -1,7 +1,34 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { ClinicApi } from '../../core/api/clinic-api';
+import type { Service } from '../../core/api/api-contracts';
+import { normalizeApiError } from '../../core/api/api-error';
+import { SessionStore } from '../../core/session/session-store';
+import { ActionCard } from '../../shared/components/card/action-card';
+import { Button } from '../../shared/components/button/button';
+import { LoadingIndicator } from '../../shared/components/loading-indicator/loading-indicator';
+import { formatPrice } from '../../shared/utils/clinic-format';
 
-@Component({
-  selector: 'app-home',
-  templateUrl: './home.html',
-})
-export class Home {}
+@Component({ selector: 'app-home', imports: [RouterLink, ActionCard, Button, LoadingIndicator], templateUrl: './home.html', styleUrl: './home.scss' })
+export class Home {
+  private readonly api = inject(ClinicApi);
+  private readonly destroy = inject(DestroyRef);
+  private readonly session = inject(SessionStore);
+  readonly services = signal<Service[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly formatPrice = formatPrice;
+  readonly role = computed(() => this.session.user()?.role);
+  readonly destination = computed(() => this.role() === 'ADMIN' ? '/admin' : this.role() === 'CUSTOMER' ? '/customer/booking' : '/login');
+  readonly returnParams = computed(() => this.role() ? null : { returnUrl: '/customer/booking' });
+  constructor() { this.load(); }
+  load(): void {
+    if (this.loading()) return;
+    this.loading.set(true); this.error.set('');
+    this.api.services().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: response => { this.services.set(response.services); this.loading.set(false); },
+      error: cause => { this.error.set(normalizeApiError(cause).message); this.loading.set(false); },
+    });
+  }
+}

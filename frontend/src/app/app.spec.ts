@@ -1,3 +1,4 @@
+import { featureTestProviders } from './core/api/feature-test-providers';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -9,7 +10,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [...appConfig.providers, provideHttpClientTesting()],
+      providers: [...appConfig.providers, provideHttpClientTesting(), ...featureTestProviders],
     }).compileComponents();
   });
 
@@ -34,7 +35,7 @@ describe('App', () => {
     await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Clínica de podologia');
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Cuidado especializado');
   });
 
   it('renders the not-found page for unknown routes', async () => {

@@ -1,0 +1,131 @@
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { ClinicApi } from '../../../core/api/clinic-api';
+import { SchedulingApi } from '../../../core/api/scheduling-api';
+import type { Appointment, Service, TimeSlot } from '../../../core/api/api-contracts';
+import { normalizeApiError } from '../../../core/api/api-error';
+import { BackLink } from '../../../shared/components/back-link/back-link';
+import { Button } from '../../../shared/components/button/button';
+import { FormField, FieldControl } from '../../../shared/components/form-field/form-field';
+import { LoadingIndicator } from '../../../shared/components/loading-indicator/loading-indicator';
+import { StatusBadge } from '../../../shared/components/status-badge/status-badge';
+import { addCalendarDays, clinicDateKey, formatClinicDate, formatClinicTime, formatPrice } from '../../../shared/utils/clinic-format';
+
+@Component({
+  selector: 'app-booking-page',
+  imports: [RouterLink, BackLink, Button, FormField, FieldControl, LoadingIndicator, StatusBadge],
+  templateUrl: './booking-page.html', styleUrl: './booking-page.scss',
+})
+export class BookingPage {
+  private readonly clinic = inject(ClinicApi);
+  private readonly scheduling = inject(SchedulingApi);
+  private readonly destroy = inject(DestroyRef);
+  private slotsRequest?: Subscription;
+  readonly services = signal<Service[]>([]);
+  readonly servicesLoading = signal(false);
+  readonly servicesError = signal('');
+  readonly serviceId = signal('');
+  readonly service = computed(() => this.services().find(s => s.id === this.serviceId()));
+  readonly today = clinicDateKey();
+  readonly lastDate = addCalendarDays(this.today, 60);
+  readonly date = signal(this.today);
+  readonly slots = signal<TimeSlot[]>([]);
+  readonly slotsLoading = signal(false);
+  readonly slotsError = signal('');
+  readonly selected = signal<TimeSlot | null>(null);
+  readonly reviewing = signal(false);
+  readonly submitting = signal(false);
+  readonly submitError = signal('');
+  readonly uncertain = signal(false);
+  readonly created = signal<Appointment | null>(null);
+  readonly formatDate = formatClinicDate;
+  readonly formatTime = formatClinicTime;
+  readonly formatPrice = formatPrice;
+
+  constructor() { this.loadServices(); }
+
+  loadServices(): void {
+    if (this.servicesLoading()) return;
+    this.servicesLoading.set(true);
+    this.servicesError.set('');
+    this.clinic.services().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: response => { this.services.set(response.services); this.servicesLoading.set(false); },
+      error: cause => { this.servicesError.set(normalizeApiError(cause).message); this.servicesLoading.set(false); },
+    });
+  }
+
+  chooseService(id: string): void {
+    if (this.submitting() || this.reviewing() || this.uncertain()) return;
+    this.serviceId.set(id);
+    this.loadSlots();
+  }
+
+  chooseDate(date: string): void {
+    if (this.submitting() || this.reviewing() || this.uncertain()) return;
+    this.date.set(date);
+    this.loadSlots();
+  }
+
+  loadSlots(): void {
+    if (this.submitting() || this.uncertain()) return;
+    this.slotsRequest?.unsubscribe();
+    this.selected.set(null);
+    this.slots.set([]);
+    this.slotsError.set('');
+    this.slotsLoading.set(false);
+    if (!this.service()) return;
+    const date = this.date();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < clinicDateKey() || date > this.lastDate) {
+      this.slotsError.set('Escolha uma data dentro do período disponível para agendamento.');
+      return;
+    }
+    this.slotsLoading.set(true);
+    this.slotsRequest = this.scheduling.availability({ serviceId: this.serviceId(), date }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: response => { this.slots.set(response.slots); this.slotsLoading.set(false); },
+      error: cause => { this.slotsError.set(normalizeApiError(cause).message); this.slotsLoading.set(false); },
+    });
+  }
+
+  chooseSlot(slot: TimeSlot): void {
+    if (!this.slots().includes(slot) || this.submitting() || this.reviewing() || this.uncertain()) return;
+    this.selected.set(slot);
+    this.submitError.set('');
+  }
+
+  review(): void {
+    if (this.service() && this.selected() && !this.submitting() && !this.uncertain()) {
+      this.submitError.set('');
+      this.reviewing.set(true);
+    }
+  }
+
+  edit(): void { if (!this.submitting() && !this.uncertain()) this.reviewing.set(false); }
+
+  confirm(): void {
+    const slot = this.selected();
+    const service = this.service();
+    if (!slot || !service || !this.reviewing() || this.submitting() || this.uncertain() || this.created()) return;
+    this.submitting.set(true);
+    this.submitError.set('');
+    this.scheduling.createAppointment({ serviceId: service.id, startsAt: slot.startsAt }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: response => { this.created.set(response.appointment); this.submitting.set(false); },
+      error: cause => {
+        this.submitting.set(false);
+        const error = normalizeApiError(cause);
+        this.submitError.set(error.message);
+        // A lost response may follow a committed write. Never repeat it automatically.
+        if (error.status === 0 || error.status >= 500 || error.code === 'INVALID_RESPONSE') {
+          this.uncertain.set(true);
+        } else if (['APPOINTMENT_CONFLICT', 'VALIDATION_ERROR', 'SERVICE_NOT_FOUND'].includes(error.code)) {
+          this.reviewing.set(false);
+          if (error.code === 'SERVICE_NOT_FOUND') {
+            this.serviceId.set(''); this.loadServices();
+          }
+          this.loadSlots();
+        }
+      },
+    });
+  }
+}

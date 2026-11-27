@@ -1,0 +1,71 @@
+<div class="booking">
+  <section class="foundation-panel stack">
+    <div class="heading"><app-back-link destination="/customer" label="Voltar aos agendamentos" /><h1>Agendar horário</h1></div>
+    @if (created(); as appointment) {
+      <h2>Agendamento solicitado!</h2>
+      <p>Seu atendimento foi registrado e aguarda confirmação da clínica.</p>
+      <app-status-badge [status]="appointment.status" />
+      <dl class="summary">
+        <div><dt>Procedimento</dt><dd>{{ service()?.name }}</dd></div>
+        <div><dt>Data e horário</dt><dd>{{ formatDate(appointment.startsAt) }} · {{ formatTime(appointment.startsAt) }}</dd></div>
+        <div><dt>Duração</dt><dd>{{ appointment.durationSnapshot }} min</dd></div>
+        <div><dt>Valor</dt><dd>{{ formatPrice(appointment.priceSnapshot) }}</dd></div>
+      </dl>
+      <a class="text-link" routerLink="/customer">Ver meus agendamentos</a>
+    } @else if (reviewing()) {
+      <h2>Revise seu agendamento</h2>
+      <p>Confira os dados antes de solicitar o atendimento.</p>
+      @if (service(); as item) {
+        @if (selected(); as slot) {
+          <dl class="summary">
+            <div><dt>Procedimento</dt><dd>{{ item.name }}</dd></div>
+            <div><dt>Data e horário</dt><dd>{{ formatDate(slot.startsAt) }} · {{ formatTime(slot.startsAt) }} – {{ formatTime(slot.endsAt) }}</dd></div>
+            <div><dt>Duração</dt><dd>{{ item.durationMinutes }} min</dd></div>
+            <div><dt>Valor informado</dt><dd>{{ formatPrice(item.price) }}</dd></div>
+          </dl>
+        }
+      }
+      <p class="text-muted">A solicitação ficará pendente até a confirmação pela clínica. Horários no fuso de Brasília.</p>
+      @if (submitError()) { <p class="error" role="alert">{{ submitError() }}</p> }
+      @if (uncertain()) {
+        <p>Não foi possível confirmar o resultado da solicitação. Consulte seus agendamentos antes de tentar novamente.</p>
+        <a class="text-link" routerLink="/customer">Consultar meus agendamentos</a>
+      } @else {
+        <div class="actions"><button appButton variant="secondary" type="button" [disabled]="submitting()" (click)="edit()">Alterar dados</button><button appButton type="button" [loading]="submitting()" (click)="confirm()">{{ submitting() ? 'Solicitando…' : 'Confirmar agendamento' }}</button></div>
+      }
+    } @else {
+      <p>Escolha o procedimento, a data e um horário disponível.</p>
+      @if (servicesLoading()) { <app-loading-indicator label="Carregando procedimentos…" /> }
+      @else if (servicesError()) { <p class="error" role="alert">{{ servicesError() }}</p><button appButton variant="secondary" type="button" (click)="loadServices()">Tentar novamente</button> }
+      @else if (!services().length) { <p>Nenhum procedimento disponível para agendamento no momento.</p> }
+      @else {
+        <app-form-field #serviceField="formField" controlId="booking-service" label="Procedimento" [required]="true">
+          <select #serviceSelect appFieldControl [controlId]="serviceField.controlId()" [value]="serviceId()" (change)="chooseService(serviceSelect.value)" required>
+            <option value="">Selecione um procedimento</option>
+            @for (item of services(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+          </select>
+        </app-form-field>
+        @if (service(); as item) {
+          <div class="service-info"><span>{{ item.durationMinutes }} min</span><strong>{{ formatPrice(item.price) }}</strong></div>
+          <app-form-field #dateField="formField" controlId="booking-date" label="Data" [required]="true">
+            <input #dateInput appFieldControl [controlId]="dateField.controlId()" type="date" [min]="today" [max]="lastDate" [value]="date()" (change)="chooseDate(dateInput.value)" required />
+          </app-form-field>
+          <h2>Horários disponíveis</h2>
+          <p class="text-muted">Horário de Brasília</p>
+          @if (slotsLoading()) { <app-loading-indicator label="Consultando horários…" /> }
+          @else if (slotsError()) { <p class="error" role="alert">{{ slotsError() }}</p><button appButton variant="secondary" type="button" (click)="loadSlots()">Consultar novamente</button> }
+          @else if (!slots().length) { <p>Nenhum horário disponível nesta data. Escolha outro dia.</p> }
+          @else {
+            <div class="slots" role="group" aria-label="Horários disponíveis">
+              @for (slot of slots(); track slot.startsAt) {
+                <button appButton type="button" size="compact" [variant]="selected()?.startsAt === slot.startsAt ? 'primary' : 'secondary'" [attr.aria-pressed]="selected()?.startsAt === slot.startsAt" (click)="chooseSlot(slot)">{{ formatTime(slot.startsAt) }}</button>
+              }
+            </div>
+          }
+          @if (submitError()) { <p class="error" role="alert">{{ submitError() }}</p> }
+          <button appButton type="button" [disabled]="!selected() || slotsLoading()" (click)="review()">Revisar agendamento</button>
+        }
+      }
+    }
+  </section>
+</div>

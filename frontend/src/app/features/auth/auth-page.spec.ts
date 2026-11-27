@@ -1,3 +1,4 @@
+import { featureTestProviders } from '../../core/api/feature-test-providers';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -25,7 +26,7 @@ describe('Authentication UI', () => {
   let session: SessionStore;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting()] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting(), ...featureTestProviders] }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     session = TestBed.inject(SessionStore);
@@ -81,6 +82,9 @@ describe('Authentication UI', () => {
     await renderAt('/login');
     expect(root.querySelectorAll('main')).toHaveLength(1);
     expect(root.querySelector('header')).toBeNull();
+    expect(root.querySelector('.identity img')?.getAttribute('src')).toBe('brand/rosangela-noda-auth.png');
+    expect(root.querySelector('.identity img')?.getAttribute('alt')).toBe('Rosangela Noda — Podologia');
+    expect(root.querySelector('.identity-descriptor')).toBeNull();
     expect(root.querySelector('app-back-link a')?.getAttribute('href')).toBe('/');
     expect(root.querySelector('app-back-link a')?.getAttribute('aria-label')).toBe('Voltar ao início');
     expect(root.querySelector('#auth-password')?.getAttribute('autocomplete')).toBe('current-password');
@@ -91,6 +95,7 @@ describe('Authentication UI', () => {
   it('links registration back to login without relying on browser history', async () => {
     await renderAt('/register');
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Criar conta');
+    expect(root.querySelector('.identity img')?.getAttribute('src')).toBe('brand/rosangela-noda-auth.png');
     expect(root.querySelectorAll('form input')).toHaveLength(5);
     root.querySelector<HTMLAnchorElement>('app-back-link a')!.click();
     await settle();

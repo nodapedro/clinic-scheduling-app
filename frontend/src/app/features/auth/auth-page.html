@@ -1,7 +1,11 @@
 <main class="auth-shell page-container">
   <section class="auth-panel" aria-labelledby="auth-heading">
     <app-back-link [destination]="registering ? '/login' : '/'" [queryParams]="registering ? returnParams : null" [label]="registering ? 'Voltar ao login' : 'Voltar ao início'" />
-    <p class="identity">Clínica de podologia</p>
+    <div class="identity">
+      <div class="identity-lockup">
+        <img src="brand/rosangela-noda-auth.png" alt="Rosangela Noda — Podologia" width="995" height="254" />
+      </div>
+    </div>
     <div class="introduction">
       <h1 id="auth-heading">{{ registering ? 'Criar conta' : 'Entrar' }}</h1>
       <p>{{ registering ? 'Preencha seus dados para agendar seus atendimentos.' : 'Acesse sua conta para cuidar da saúde dos seus pés.' }}</p>

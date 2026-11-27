@@ -11,7 +11,7 @@ function placeholder(path: string, heading: string, description: string): Route 
   return {
     path,
     pathMatch: 'full',
-    title: `${heading} | Clinic Scheduling App`,
+    title: `${heading} | Rosangela Noda | Podologia`,
     data: { heading, description },
     loadComponent: () => import('./features/navigation-placeholder/navigation-placeholder').then((m) => m.NavigationPlaceholder),
   };
@@ -21,7 +21,7 @@ export const routes: Routes = [
   {
     path: 'dev/components',
     canMatch: [() => isDevMode()],
-    title: 'Componentes | Clinic Scheduling App',
+    title: 'Componentes | Rosangela Noda | Podologia',
     loadComponent: () => import('./features/component-playground/component-playground').then((m) => m.ComponentPlayground),
   },
   {
@@ -31,8 +31,8 @@ export const routes: Routes = [
     data: { layout: 'customer' },
     loadComponent: loadLayout,
     children: [
-      placeholder('', 'Meus agendamentos', 'A listagem de atendimentos será implementada na etapa de agendamento.'),
-      placeholder('booking', 'Agendar horário', 'A seleção de serviço, data e horário será implementada na etapa de agendamento.'),
+      { path: '', pathMatch: 'full', title: 'Meus agendamentos | Rosangela Noda | Podologia', loadComponent: () => import('./features/customer/appointments/appointments-page').then(m => m.AppointmentsPage) },
+      { path: 'booking', pathMatch: 'full', title: 'Agendar horário | Rosangela Noda | Podologia', loadComponent: () => import('./features/customer/booking/booking-page').then(m => m.BookingPage) },
     ],
   },
   {
@@ -51,14 +51,14 @@ export const routes: Routes = [
   {
     path: 'login',
     canActivate: [guestGuard],
-    title: 'Entrar | Clinic Scheduling App',
+    title: 'Entrar | Rosangela Noda | Podologia',
     data: { mode: 'login' },
     loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage),
   },
   {
     path: 'register',
     canActivate: [guestGuard],
-    title: 'Criar conta | Clinic Scheduling App',
+    title: 'Criar conta | Rosangela Noda | Podologia',
     data: { mode: 'register' },
     loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage),
   },
@@ -70,14 +70,14 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Início | Clinic Scheduling App',
+        title: 'Início | Rosangela Noda | Podologia',
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       { path: 'services', pathMatch: 'full', redirectTo: '/#servicos' },
       { path: 'about', pathMatch: 'full', redirectTo: '/#sobre' },
       {
         path: '**',
-        title: 'Página não encontrada | Clinic Scheduling App',
+        title: 'Página não encontrada | Rosangela Noda | Podologia',
         loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound),
       },
     ],
