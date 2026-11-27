@@ -1,0 +1,38 @@
+<main class="auth-shell page-container">
+  <section class="auth-panel" aria-labelledby="auth-heading">
+    <app-back-link [destination]="registering ? '/login' : '/'" [label]="registering ? 'Voltar ao login' : 'Voltar ao início'" />
+    <p class="identity">Clínica de podologia</p>
+    <div class="introduction">
+      <h1 id="auth-heading">{{ registering ? 'Criar conta' : 'Entrar' }}</h1>
+      <p>{{ registering ? 'Preencha seus dados para agendar seus atendimentos.' : 'Acesse sua conta para cuidar da saúde dos seus pés.' }}</p>
+    </div>
+    @if (session.state().status === 'unknown') {
+      <p role="status">Verificando sessão…</p>
+    } @else if (session.state().status === 'unavailable') {
+      <p role="alert">Não foi possível confirmar sua sessão. Verifique a conexão e tente novamente.</p>
+      <button appButton type="button" [disabled]="session.busy()" (click)="retrySession()">Tentar novamente</button>
+    } @else if (session.state().status === 'anonymous') {
+      @if (expired()) { <p role="status">Sua sessão expirou. Entre novamente.</p> }
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <fieldset [disabled]="session.busy()">
+          @for (field of fields; track field.name) {
+            <app-form-field #wrapper="formField" [controlId]="'auth-' + field.name" [label]="field.label" [hint]="field.hint ?? ''" [error]="fieldError(field.name)" [required]="true">
+              <input appFieldControl [controlId]="wrapper.controlId()" [descriptionIds]="wrapper.descriptionIds()" [invalid]="!!fieldError(field.name)" [class.password-input]="field.type === 'password'" [type]="revealed()[field.name] ? 'text' : field.type" [attr.autocomplete]="field.autocomplete" [formControlName]="field.name" (input)="clearError(field.name)" required />
+              @if (field.type === 'password') {
+                <button appIconButton class="password-toggle" type="button" [label]="(revealed()[field.name] ? 'Ocultar ' : 'Mostrar ') + field.label.toLowerCase()" [attr.aria-pressed]="!!revealed()[field.name]" (click)="togglePassword(field.name)">
+                  <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>@if (revealed()[field.name]) { <path d="m3 3 18 18"/> }</svg>
+                </button>
+              }
+            </app-form-field>
+          }
+          @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+          <button appButton type="submit" [loading]="pending()" [disabled]="session.busy()">{{ registering ? 'Cadastrar' : 'Entrar' }}</button>
+        </fieldset>
+      </form>
+      <p class="switch-page">{{ registering ? 'Já possui uma conta?' : 'Não possui uma conta?' }} <a [routerLink]="registering ? '/login' : '/register'">{{ registering ? 'Entrar' : 'Cadastre-se' }}</a></p>
+    } @else {
+      <p role="status">Sessão ativa. Redirecionando…</p>
+    }
+  </section>
+</main>
+<app-toast />

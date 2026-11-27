@@ -43,6 +43,18 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'login',
+    title: 'Entrar | Clinic Scheduling App',
+    data: { mode: 'login' },
+    loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage),
+  },
+  {
+    path: 'register',
+    title: 'Criar conta | Clinic Scheduling App',
+    data: { mode: 'register' },
+    loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage),
+  },
+  {
     path: '',
     data: { layout: 'public' },
     loadComponent: loadLayout,
@@ -55,8 +67,6 @@ export const routes: Routes = [
       },
       { path: 'services', pathMatch: 'full', redirectTo: '/#servicos' },
       { path: 'about', pathMatch: 'full', redirectTo: '/#sobre' },
-      placeholder('login', 'Entrar', 'O formulário de acesso será disponibilizado após a integração de autenticação.'),
-      placeholder('register', 'Criar conta', 'O formulário de cadastro será disponibilizado após a integração de autenticação.'),
       {
         path: '**',
         title: 'Página não encontrada | Clinic Scheduling App',

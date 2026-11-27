@@ -32,6 +32,7 @@ const messages: Readonly<Record<string, string>> = {
   NETWORK_ERROR: 'Não foi possível conectar ao servidor. Verifique sua conexão.',
   SERVICE_UNAVAILABLE: 'O serviço está temporariamente indisponível. Tente novamente mais tarde.',
   INVALID_RESPONSE: 'Não foi possível interpretar a resposta do servidor.',
+  SESSION_OPERATION_IN_PROGRESS: 'Aguarde a operação atual antes de continuar.',
   SESSION_CHANGED: 'A sessão mudou. Confira os dados e tente novamente.',
   UNKNOWN_ERROR: 'Não foi possível concluir a solicitação. Tente novamente.',
 };

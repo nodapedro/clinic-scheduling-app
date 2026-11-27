@@ -1,3 +1,4 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -8,13 +9,16 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: appConfig.providers,
+      providers: [...appConfig.providers, provideHttpClientTesting()],
     }).compileComponents();
   });
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('creates the application shell with a router outlet', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/me').flush({ error: { code: 'UNAUTHORIZED' } }, { status: 401, statusText: 'Unauthorized' });
     expect(fixture.componentInstance).toBeTruthy();
     expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
   });
@@ -26,6 +30,7 @@ describe('App', () => {
   it('renders the home page', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/me').flush({ error: { code: 'UNAUTHORIZED' } }, { status: 401, statusText: 'Unauthorized' });
     await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
     fixture.detectChanges();
@@ -35,6 +40,7 @@ describe('App', () => {
   it('renders the not-found page for unknown routes', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/me').flush({ error: { code: 'UNAUTHORIZED' } }, { status: 401, statusText: 'Unauthorized' });
     await TestBed.inject(Router).navigateByUrl('/unknown-page');
     await fixture.whenStable();
     fixture.detectChanges();

@@ -1,3 +1,4 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from '../../app';
@@ -7,6 +8,7 @@ import { ToastService } from '../../shared/components/toast/toast';
 async function renderAt(path: string) {
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
+  TestBed.inject(HttpTestingController).expectOne('/api/auth/me').flush({ error: { code: 'UNAUTHORIZED' } }, { status: 401, statusText: 'Unauthorized' });
   await TestBed.inject(Router).navigateByUrl(path);
   await fixture.whenStable();
   fixture.detectChanges();
@@ -19,8 +21,10 @@ function navLinks(root: HTMLElement): HTMLAnchorElement[] {
 
 describe('ApplicationLayout', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [App], providers: appConfig.providers }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [App], providers: [...appConfig.providers, provideHttpClientTesting()] }).compileComponents();
   });
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('renders the public navigation with a single main landmark', async () => {
     const fixture = await renderAt('/');

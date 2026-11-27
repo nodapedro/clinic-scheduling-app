@@ -4,7 +4,10 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, Ro
 import { Button } from '../../shared/components/button/button';
 import { IconButton } from '../../shared/components/icon-button/icon-button';
 import { Toast, ToastService } from '../../shared/components/toast/toast';
+import { SessionStore } from '../../core/session/session-store';
+import { normalizeApiError } from '../../core/api/api-error';
 import { LayoutKind, layoutNavigation } from './layout-navigation';
+import { formatPhone } from '../../shared/utils/format-phone';
 
 @Component({
   selector: 'app-application-layout',
@@ -24,6 +27,8 @@ export class ApplicationLayout {
   readonly kind: LayoutKind = this.route.snapshot.data['layout'] as LayoutKind;
   readonly navigation = layoutNavigation[this.kind];
   readonly menuOpen = signal(false);
+  readonly session = inject(SessionStore);
+  readonly formatPhone = formatPhone;
   readonly toastService = inject(ToastService);
 
   constructor() {
@@ -35,6 +40,18 @@ export class ApplicationLayout {
   goToLogin(): void {
     this.closeMenu(true);
     void this.router.navigateByUrl('/login');
+  }
+
+  async logout(): Promise<void> {
+    if (this.session.busy()) return;
+    this.closeMenu(true);
+    try {
+      await this.session.logout();
+      this.toastService.show('Você saiu da sua conta.', 'success');
+      await this.router.navigateByUrl('/');
+    } catch (cause) {
+      this.toastService.show(normalizeApiError(cause).message, 'error');
+    }
   }
 
   openMenu(): void {
