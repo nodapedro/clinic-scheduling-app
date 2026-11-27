@@ -1,4 +1,4 @@
-import { formatPhone } from './format-phone';
+import { brazilianWhatsAppHref, formatPhone } from './format-phone';
 
 describe('formatPhone', () => {
   it('formats a Brazilian mobile number with a separate ninth digit', () => {
@@ -20,5 +20,17 @@ describe('formatPhone', () => {
   it('preserves unexpected values instead of inventing digits', () => {
     expect(formatPhone('unknown')).toBe('unknown');
     expect(formatPhone('')).toBe('');
+  });
+});
+
+describe('brazilianWhatsAppHref', () => {
+  it('normalizes national and international Brazilian numbers', () => {
+    expect(brazilianWhatsAppHref('(43) 9 1234-5678')).toBe('https://wa.me/5543912345678');
+    expect(brazilianWhatsAppHref('+55 (43) 9 1234-5678')).toBe('https://wa.me/5543912345678');
+    expect(brazilianWhatsAppHref('5543912345678')).toBe('https://wa.me/5543912345678');
+  });
+  it('does not turn unsupported or invalid phone numbers into links', () => {
+    expect(brazilianWhatsAppHref('+12025550123')).toBeNull();
+    expect(brazilianWhatsAppHref('unknown')).toBeNull();
   });
 });

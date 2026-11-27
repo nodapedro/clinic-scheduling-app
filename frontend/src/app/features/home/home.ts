@@ -6,17 +6,18 @@ import { ClinicApi } from '../../core/api/clinic-api';
 import type { Service } from '../../core/api/api-contracts';
 import { normalizeApiError } from '../../core/api/api-error';
 import { SessionStore } from '../../core/session/session-store';
-import { ActionCard } from '../../shared/components/card/action-card';
 import { Button } from '../../shared/components/button/button';
 import { LoadingIndicator } from '../../shared/components/loading-indicator/loading-indicator';
+import { CLINIC_INFORMATION } from '../../shared/clinic/clinic-information';
 import { formatPrice } from '../../shared/utils/clinic-format';
 
-@Component({ selector: 'app-home', imports: [RouterLink, ActionCard, Button, LoadingIndicator], templateUrl: './home.html', styleUrl: './home.scss' })
+@Component({ selector: 'app-home', imports: [RouterLink, Button, LoadingIndicator], templateUrl: './home.html', styleUrl: './home.scss' })
 export class Home {
   private readonly api = inject(ClinicApi);
   private readonly destroy = inject(DestroyRef);
   private readonly session = inject(SessionStore);
   private readonly catalogueState = inject(PublicCatalogueState);
+  readonly clinic = CLINIC_INFORMATION;
   readonly services = signal<Service[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');

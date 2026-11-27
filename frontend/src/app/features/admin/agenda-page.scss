@@ -206,7 +206,7 @@
   }
 
   .agenda-layout .resource-grid {
-    grid-template-columns: minmax(0, 1fr); align-items: start;
+    grid-template-columns: minmax(0, 1fr); align-items: stretch;
   }
 
   .agenda-layout::before, .agenda-layout::after {
@@ -262,5 +262,7 @@
 @media (max-width: 63.99rem) { .status-control, .agenda-search { flex: 1 1 100%; } }
 
 @media (min-width: 80rem) { .agenda-layout .resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 90rem) { .agenda-layout .resource-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 100rem) { .agenda-layout .resource-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 105rem) { .agenda-layout .resource-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+// Single-column on mobile; align the number of desktop columns with pagination.
+@media (max-width: 63.99rem) { .resource-grid { grid-template-columns: minmax(0, 1fr); } }

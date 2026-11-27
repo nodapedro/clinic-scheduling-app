@@ -28,17 +28,30 @@
       @if (group.length) {
         <section class="appointment-group stack" [attr.aria-labelledby]="$index === 0 ? 'active-heading' : 'history-heading'">
           <h2 class="group-heading" [id]="$index === 0 ? 'active-heading' : 'history-heading'">{{ $index === 0 ? 'Atendimentos ativos' : 'Histórico' }}</h2>
-          <div class="appointment-grid">
+          <div class="appointment-grid appointment-card-grid">
         @for (appointment of group; track appointment.id) {
-          <article class="appointment stack">
-            <div class="appointment-meta"><h3>{{ appointment.serviceName }}</h3><app-status-badge [status]="appointment.status" /></div><p class="meta-line"><app-ui-icon name="calendar" />{{ formatDate(appointment.startsAt) }}</p><p class="meta-line"><app-ui-icon name="clock" />{{ formatTime(appointment.startsAt) }} – {{ formatTime(appointment.endsAt) }}</p><p class="resource-value"><span>{{ appointment.durationSnapshot }} min</span><strong>{{ formatPrice(appointment.priceSnapshot) }}</strong></p>
-            @if (cancellation() === appointment.id) {
-              <p>Deseja cancelar este atendimento? O horário será liberado.</p>
-              @if (cancelError()) { <p class="error" role="alert">{{ cancelError() }}</p> }
-              <div class="actions"><button appButton type="button" variant="secondary" [disabled]="cancelling()" (click)="dismissCancel()">Manter</button><button appButton type="button" variant="danger" [loading]="cancelling()" (click)="confirmCancel(appointment)">Confirmar cancelamento</button></div>
-            } @else if (canCancel(appointment)) {
-              <button appButton class="cancel-appointment" size="compact" type="button" variant="secondary" [disabled]="cancelling()" (click)="requestCancel(appointment)">Cancelar agendamento</button>
-            }
+          <article class="appointment appointment-card">
+            <header class="card-header"><h3>{{ appointment.serviceName }}</h3><app-status-badge [status]="appointment.status" /></header>
+            <div class="card-details">
+              <p class="meta-line"><app-ui-icon name="calendar" /><span>{{ formatDate(appointment.startsAt) }}</span></p>
+              <p class="meta-line"><app-ui-icon name="clock" /><span>{{ formatTime(appointment.startsAt) }} – {{ formatTime(appointment.endsAt) }}</span></p>
+              @if (!isHistory(appointment)) {
+                <p class="meta-line"><app-ui-icon name="location" /><a class="card-link" [href]="clinic.mapHref" target="_blank" rel="noopener noreferrer" aria-label="Abrir endereço da clínica no mapa (nova aba)">{{ clinic.street }}<span class="card-address-detail">{{ clinic.office }} · {{ clinic.city }}</span></a></p>
+                <p class="meta-line"><app-ui-icon name="whatsapp" /><a class="card-link" [href]="clinic.whatsappHref" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'WhatsApp da clínica: ' + clinic.phoneLabel + ' (nova aba)'">{{ clinic.phoneLabel }} <span class="card-link-arrow" aria-hidden="true">↗</span></a></p>
+              }
+            </div>
+            <footer class="card-footer">
+              <p class="resource-value"><span>{{ appointment.durationSnapshot }} min</span><strong>{{ formatPrice(appointment.priceSnapshot) }}</strong></p>
+              @if (cancellation() === appointment.id) {
+                <div class="card-confirmation">
+                  <p>Deseja cancelar este atendimento? O horário será liberado.</p>
+                  @if (cancelError()) { <p class="error" role="alert">{{ cancelError() }}</p> }
+                  <div class="card-actions"><button appButton size="compact" type="button" variant="secondary" [disabled]="cancelling()" (click)="dismissCancel()">Manter</button><button appButton size="compact" type="button" variant="danger" [loading]="cancelling()" (click)="confirmCancel(appointment)">Confirmar cancelamento</button></div>
+                </div>
+              } @else if (canCancel(appointment)) {
+                <div class="card-actions"><button appButton class="cancel-appointment" size="compact" type="button" variant="secondary" [disabled]="cancelling()" (click)="requestCancel(appointment)">Cancelar agendamento</button></div>
+              }
+            </footer>
           </article>
         }
           </div>

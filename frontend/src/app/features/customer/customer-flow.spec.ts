@@ -323,6 +323,19 @@ describe('Customer booking and catalogue', () => {
     expect(root.querySelector<HTMLButtonElement>('[aria-label="Página anterior"]')?.disabled).toBe(true);
     expect(root.querySelector<HTMLButtonElement>('[aria-label="Próxima página"]')?.disabled).toBe(false);
   });
+  it('shows location and WhatsApp on active appointment cards, not history', () => {
+    const fixture = list([{ ...appointment, serviceName: 'Remoção Unha Encarnada' }, { ...appointment, id: 'history', status: 'COMPLETED' }]);
+    const cards = (fixture.nativeElement as HTMLElement).querySelectorAll('.appointment-card');
+    expect(cards[0].querySelector('h3')?.textContent).toBe('Remoção Unha Encarnada');
+    const details = cards[0].querySelectorAll('.meta-line');
+    expect(details[0].querySelector('app-ui-icon')).not.toBeNull();
+    expect(details[2].textContent).toContain('Rua Espírito Santo, 653');
+    expect(details[2].textContent).toContain('Sala 604');
+    expect(details[2].querySelector('a')?.getAttribute('href')).toContain('google.com/maps');
+    expect(details[3].querySelector('a')?.getAttribute('href')).toBe('https://wa.me/5543984324391');
+    expect(cards[1].querySelectorAll('.card-link')).toHaveLength(0);
+    expect(cards[0].querySelector('.card-actions button')?.getAttribute('data-variant')).toBe('secondary');
+  });
   it('resets the page when changing to the mobile page size', () => {
     const descriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth');
     try {

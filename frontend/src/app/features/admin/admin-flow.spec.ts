@@ -50,6 +50,19 @@ describe('Administrative workflows', () => {
   }
   function csrf() { http.expectOne(CSRF_URL).flush({ csrfToken: token }); }
 
+  it('uses primary confirmation and outlined secondary cancellation for pending cards', () => {
+    const fixture = agenda([item, { ...item, id: 'confirmed', status: 'CONFIRMED' }]);
+    const cards = (fixture.nativeElement as HTMLElement).querySelectorAll('.appointment-card');
+    const pendingActions = cards[0].querySelectorAll('.card-actions button');
+    expect(Array.from(pendingActions, button => button.textContent?.trim())).toEqual(['Confirmar', 'Cancelar']);
+    expect(pendingActions[0].getAttribute('data-variant')).toBe('primary');
+    expect(pendingActions[1].getAttribute('data-variant')).toBe('secondary');
+    const confirmedActions = cards[1].querySelectorAll('.card-actions button');
+    expect(confirmedActions).toHaveLength(1);
+    expect(confirmedActions[0].textContent?.trim()).toBe('Cancelar');
+    expect(cards[0].querySelectorAll('.meta-line')).toHaveLength(4);
+    expect(cards[0].querySelector('.card-link')?.getAttribute('href')).toBe('https://wa.me/5543999999999');
+  });
   it('loads an empty service catalogue and creates a service with a normalized decimal price', () => {
     const fixture = management('services', { services: [] }); const component = fixture.componentInstance;
     expect(fixture.nativeElement.textContent).toContain('Nenhum registro cadastrado');

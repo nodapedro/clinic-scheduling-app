@@ -11,11 +11,7 @@
 .mobile-booking-action:active { background: var(--color-primary-pressed); }
 @media (min-width: 64rem) { .mobile-booking-action { display: none; } .booking-action { display: inline-flex; } }
 @media (forced-colors: active) { .mobile-booking-action { border: 1px solid LinkText; } }
-.appointment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); align-items: start; gap: var(--layout-gap); }
-.appointment { padding: var(--space-4); background: var(--color-background); border-radius: var(--radius-md); overflow-wrap: anywhere; }
-.appointment h3 { font-size: var(--font-size-h3); }
-.appointment-meta, .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.actions button { flex: 1 1 auto; }
+.appointment-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: var(--layout-gap); }
 .error { color: var(--color-danger); }
 .filter-container { position: relative; min-inline-size: 0; }
 .filter-trigger { inline-size: 100%; justify-content: flex-start; text-align: start; font-size: var(--font-size-small); font-weight: var(--font-weight-regular); }
@@ -41,11 +37,7 @@
   .filter-check { display: none; }
 }
 
-.meta-line{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-small)}.meta-line app-ui-icon{--icon-size:1.25rem}.resource-value{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.resource-value strong{white-space:nowrap}.appointment-meta h3{font-size:var(--font-size-h3);min-width:0;overflow-wrap:anywhere}
-
-.appointment-group { --stack-gap: var(--space-3); }
+ .appointment-group { --stack-gap: var(--space-3); }
 .group-heading { font-size: var(--font-size-h3); color: var(--color-text-muted); }
-.appointment { --stack-gap: var(--space-2); }
-.cancel-appointment:not(:disabled) { border-color: var(--color-control-border); margin-block-start: var(--space-2); }
 @media (min-width: 64rem) { .appointment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 75rem) { .appointment-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .appointment-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

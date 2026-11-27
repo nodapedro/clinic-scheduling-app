@@ -15,10 +15,12 @@ describe('Responsive appointment pagination', () => {
     expect(appointmentPageSize(1280, 900, 'customer')).toBe(9);
     expect(appointmentPageSize(1024, 768, 'admin')).toBe(3);
     expect(appointmentPageSize(1280, 768, 'admin')).toBe(6);
-    expect(appointmentPageSize(1440, 768, 'admin')).toBe(9);
-    expect(appointmentPageSize(1600, 768, 'admin')).toBe(12);
-    expect(appointmentPageSize(1920, 1080, 'admin')).toBe(12);
+    expect(appointmentPageSize(1440, 768, 'admin')).toBe(6);
+    expect(appointmentPageSize(1600, 768, 'admin')).toBe(6);
+    expect(appointmentPageSize(1920, 1080, 'admin')).toBe(9);
     expect(appointmentColumns(1280, 'customer')).toBe(3);
-    expect(appointmentColumns(1600, 'admin')).toBe(4);
+    expect(appointmentColumns(1600, 'admin')).toBe(2);
+    expect(appointmentColumns(1680, 'admin')).toBe(3);
+    expect(appointmentColumns(1279, 'customer')).toBe(2);
   });
 });
