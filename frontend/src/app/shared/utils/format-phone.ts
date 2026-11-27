@@ -11,3 +11,12 @@ export function formatPhone(phone: string): string {
     : `${subscriber.slice(0, 4)}-${subscriber.slice(4)}`;
   return `${brazilianInternational ? '+55 ' : ''}(${areaCode}) ${formatted}`;
 }
+
+/** Build a WhatsApp link only for recognized Brazilian phone numbers. */
+export function brazilianWhatsAppHref(phone: string): string | null {
+  const normalized = phone.trim().replace(/[\s().-]/g, '');
+  if (/^\+55\d{10,11}$/.test(normalized)) return `https://wa.me/${normalized.slice(1)}`;
+  if (/^55\d{10,11}$/.test(normalized)) return `https://wa.me/${normalized}`;
+  if (/^\d{10,11}$/.test(normalized)) return `https://wa.me/55${normalized}`;
+  return null;
+}

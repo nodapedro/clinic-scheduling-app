@@ -1,4 +1,5 @@
 import { appointmentColumns, appointmentPageSize } from '../../../shared/utils/appointment-page-size';
+import { CLINIC_INFORMATION } from '../../../shared/clinic/clinic-information';
 import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,7 +34,7 @@ export class AppointmentsPage {
   readonly appointments = signal<AppointmentDetails[]>([]);
   readonly activeItems = computed(() => this.appointments().filter(item => !this.isHistory(item)));
   readonly historyItems = computed(() => this.appointments().filter(item => this.isHistory(item)));
-  private isHistory(item: AppointmentDetails): boolean { return item.status === 'CANCELLED' || item.status === 'COMPLETED'; }
+  isHistory(item: AppointmentDetails): boolean { return item.status === 'CANCELLED' || item.status === 'COMPLETED'; }
   readonly pagination = signal<Pagination | null>(null);
   readonly status = signal<AppointmentStatus | ''>('');
   readonly loading = signal(false);
@@ -41,6 +42,7 @@ export class AppointmentsPage {
   readonly cancellation = signal<string | null>(null);
   readonly cancelling = signal(false);
   readonly cancelError = signal('');
+  readonly clinic = CLINIC_INFORMATION;
   readonly formatDate = formatClinicDate;
   readonly formatTime = formatClinicTime;
   readonly formatPrice = formatPrice;

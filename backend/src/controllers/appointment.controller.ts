@@ -19,7 +19,9 @@ export const createAppointment: RequestHandler = async (_request, response) => {
 
 export const listAppointments: RequestHandler = async (_request, response) => {
   const user = response.locals.user as PublicUser;
-  const input = response.locals.query as AppointmentListQuery | AdminAppointmentListQuery;
+  const input = response.locals.query as
+    | AppointmentListQuery
+    | AdminAppointmentListQuery;
   const result = await appointmentService.list(user, input);
   response.setHeader("Cache-Control", "no-store");
   response.status(200).json(result);
@@ -53,8 +55,14 @@ export const updateAppointmentStatus: RequestHandler = async (
   response.status(200).json({ appointment });
 };
 
-export const getAppointmentCalendar: RequestHandler = async (_request, response) => {
-  const result = await appointmentService.calendar(response.locals.user as PublicUser, response.locals.query as AppointmentCalendarQuery);
+export const getAppointmentCalendar: RequestHandler = async (
+  _request,
+  response,
+) => {
+  const result = await appointmentService.calendar(
+    response.locals.user as PublicUser,
+    response.locals.query as AppointmentCalendarQuery,
+  );
   response.setHeader("Cache-Control", "no-store");
   response.status(200).json(result);
 };

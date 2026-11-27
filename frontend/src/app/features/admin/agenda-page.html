@@ -27,16 +27,35 @@
   @else {
     @for (group of [activeItems(), historyItems()]; track $index) { @if (group.length) {
     @if ($index === 1) { <h3 class="history-heading">Histórico</h3> }
-    <div class="resource-grid">@for (item of group; track item.id) {
-      <article class="resource stack">
-        <div class="heading"><h3>{{ item.serviceName }}</h3><app-status-badge [status]="item.status" /></div><p class="meta-line"><app-ui-icon name="calendar" />{{ formatDate(item.startsAt) }}</p><p class="meta-line"><app-ui-icon name="clock" />{{ formatTime(item.startsAt) }} – {{ formatTime(item.endsAt) }}</p><p class="meta-line"><app-ui-icon name="person" />{{ item.customerName }}</p><p class="meta-line"><app-ui-icon name="phone" />{{ formatPhone(item.customerPhone) }}</p><p class="resource-value"><span>{{ item.durationSnapshot }} min</span><strong>{{ formatPrice(item.priceSnapshot) }}</strong></p>
-        @if (selection(); as selected) {
-          @if (selected.id === item.id) {
-            <p>Deseja {{ actionLabels[selected.status].toLowerCase() }} este atendimento?</p>
-            @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
-            <div class="actions"><button appButton type="button" variant="secondary" [disabled]="busy()" (click)="dismiss()">Voltar</button><button appButton type="button" [variant]="selected.status === 'CANCELLED' ? 'danger' : 'primary'" [loading]="busy()" (click)="confirm(item)">Sim, {{ actionLabels[selected.status].toLowerCase() }}</button></div>
+    <div class="resource-grid appointment-card-grid">@for (item of group; track item.id) {
+      <article class="resource appointment-card">
+        <header class="card-header"><h3>{{ item.serviceName }}</h3><app-status-badge [status]="item.status" /></header>
+        <div class="card-details">
+          <p class="meta-line"><app-ui-icon name="calendar" /><span>{{ formatDate(item.startsAt) }}</span></p>
+          <p class="meta-line"><app-ui-icon name="clock" /><span>{{ formatTime(item.startsAt) }} – {{ formatTime(item.endsAt) }}</span></p>
+          <p class="meta-line"><app-ui-icon name="person" /><span>{{ item.customerName }}</span></p>
+          <p class="meta-line">
+            @if (whatsappHref(item.customerPhone); as href) {
+              <app-ui-icon name="whatsapp" /><a class="card-link" [href]="href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'WhatsApp de ' + item.customerName + ' (nova aba)'">{{ formatPhone(item.customerPhone) }} <span class="card-link-arrow" aria-hidden="true">↗</span></a>
+            } @else {
+              <app-ui-icon name="phone" /><span>{{ formatPhone(item.customerPhone) }}</span>
+            }
+          </p>
+        </div>
+        <footer class="card-footer">
+          <p class="resource-value"><span>{{ item.durationSnapshot }} min</span><strong>{{ formatPrice(item.priceSnapshot) }}</strong></p>
+          @if (selection(); as selected) {
+            @if (selected.id === item.id) {
+              <div class="card-confirmation">
+                <p>Deseja {{ actionLabels[selected.status].toLowerCase() }} este atendimento?</p>
+                @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+                <div class="card-actions"><button appButton size="compact" type="button" variant="secondary" [disabled]="busy()" (click)="dismiss()">Voltar</button><button appButton size="compact" type="button" [variant]="selected.status === 'CANCELLED' ? 'danger' : 'primary'" [loading]="busy()" (click)="confirm(item)">Sim, {{ actionLabels[selected.status].toLowerCase() }}</button></div>
+              </div>
+            }
+          } @else {
+            <div class="card-actions">@for (action of allowedActions(item); track action) { <button appButton size="compact" type="button" [variant]="action === 'CANCELLED' ? 'secondary' : 'primary'" [disabled]="busy()" (click)="choose(item, action)">{{ actionLabels[action] }}</button> }</div>
           }
-        } @else { <div class="actions">@for (action of allowedActions(item); track action) { <button appButton size="compact" type="button" [variant]="action === 'CANCELLED' ? 'secondary' : 'primary'" [disabled]="busy()" (click)="choose(item, action)">{{ actionLabels[action] }}</button> }</div> }
+        </footer>
       </article>
     }</div>
     } }

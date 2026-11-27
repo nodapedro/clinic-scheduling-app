@@ -14,7 +14,7 @@ import { LoadingIndicator } from '../../shared/components/loading-indicator/load
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
 import { ToastService } from '../../shared/components/toast/toast';
 import { clinicDateKey, formatClinicDate, formatClinicTime, formatPrice } from '../../shared/utils/clinic-format';
-import { formatPhone } from '../../shared/utils/format-phone';
+import { brazilianWhatsAppHref, formatPhone } from '../../shared/utils/format-phone';
 import { allowedActions } from './admin-format';
 import { createAgendaDateRule } from './agenda-date-policy';
 import { type CalendarDateRule, adjacentMonthRange, validDateKey } from '../../shared/utils/calendar-date';
@@ -72,6 +72,7 @@ export class AgendaPage {
   readonly formatTime = formatClinicTime;
   readonly formatPrice = formatPrice;
   readonly formatPhone = formatPhone;
+  readonly whatsappHref = brazilianWhatsAppHref;
   readonly allowedActions = allowedActions;
   readonly actionLabels: Record<AdministrativeStatus, string> = { CONFIRMED: 'Confirmar', CANCELLED: 'Cancelar', COMPLETED: 'Concluir' };
   constructor() {
