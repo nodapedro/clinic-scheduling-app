@@ -181,3 +181,14 @@ Customer list groups active and terminal appointments into independent grids, us
 ## M7.7 — Group-aware desktop page windows
 
 Desktop appointments now send `groupedColumns` on the all-status priority query, with the same column breakpoints as M7.6. The API calculates stable contiguous page windows from the filtered active/history counts. Customer mixed pages have one active row and two history rows; history-only pages have three. Admin mixed pages have one active row and three history rows. Earlier active-only pages are allowed for backlogs exceeding one active row. Explicit status filters use standard three-row desktop pages; mobile/tablet below 1024px still use ten total records. This supersedes the M7.6 height-based page-size calculation. Resizing across a column breakpoint resets page one; height-only changes no longer reload. Pager focus uses nearest-edge scrolling rather than forcing the heading to the top.
+
+## M8 — Integration consolidation
+
+Existing Angular clients use root-relative `/api` paths. The development server
+proxies these requests to Express on port 3000. Production must serve the frontend
+and API under the same public origin (reverse proxy or equivalent); `/api` must
+not fall through to the SPA index, while browser navigation routes require the
+SPA fallback. Do not cache API responses. Preserve session cookies and CSRF
+headers through the proxy and use HTTPS in production. M8 adds a local real HTTP
+smoke check alongside the existing Angular tests; it does not replace the actual
+browser flow. No new frontend runtime dependency or API shape change.

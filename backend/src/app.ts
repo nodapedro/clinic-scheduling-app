@@ -46,6 +46,12 @@ export function createApp(): Express {
 
   app.use(helmet());
 
+  // Dynamic API data (including errors) must not be reused from a cache.
+  app.use("/api", (_request, response, next) => {
+    response.setHeader("Cache-Control", "no-store");
+    next();
+  });
+
   app.get("/api/health", (_request, response) => {
     response.status(200).json({
       status: "ok",
@@ -94,10 +100,6 @@ export function createApp(): Express {
 
   app.use("/api/auth", authRouter);
 
-  app.use("/api/security", securityRouter);
-
-  app.use("/api/auth", authRouter);
-
   app.use("/api/services", publicServiceRouter);
 
   app.use("/api/admin/services", adminServiceRouter);
@@ -105,8 +107,6 @@ export function createApp(): Express {
   app.use("/api/admin/business-hours", businessHoursRouter);
 
   app.use("/api/admin/blocked-periods", blockedPeriodRouter);
-
-  app.use("/api/availability", availabilityRouter);
 
   app.use("/api/availability", availabilityRouter);
 

@@ -51,7 +51,9 @@ and business availability through a protected dashboard.
 ### Backend
 
     cd backend
-    npm install
+    npm ci
+    # Configure .env from .env.example and create the development database first.
+    npm run migration:run
     npm run dev
 
 API: http://localhost:3000
@@ -59,7 +61,7 @@ API: http://localhost:3000
 ### Frontend
 
     cd frontend
-    npm install
+    npm ci
     npm start
 
 Frontend: http://localhost:4200
@@ -80,4 +82,9 @@ Frontend: http://localhost:4200
 
 ## Development Status
 
-Project setup and application foundations are being established.
+The customer booking flow and administrative dashboard are implemented (M1–M7).
+M8 consolidates the existing API integration and provides a real HTTP smoke check.
+Local integration acceptance, final quality assurance and production deployment remain pending.
+
+See [M8 integration verification](docs/testing.md#m8--real-http-integration-smoke-check)
+and [API reference](docs/api.md).

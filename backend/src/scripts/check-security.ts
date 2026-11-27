@@ -385,6 +385,15 @@ async function checkSecurity(): Promise<void> {
 
     const baseUrl = server.baseUrl;
 
+    // API responses, including errors, must never be cached.
+    const health = await sendRequest(baseUrl, "/api/health");
+    assert.equal(health.status, 200);
+    assert.equal(health.headers.get("Cache-Control"), "no-store");
+    const missing = await sendRequest(baseUrl, "/api/__integration_missing__");
+    await assertApiError(missing, 404, "ROUTE_NOT_FOUND");
+    assert.equal(missing.headers.get("Cache-Control"), "no-store");
+    console.log("PASS: API responses and errors are not cacheable.");
+
     // Test 1: Issue a valid CSRF token and session.
     const sessionA = await createTestSession(
       baseUrl,

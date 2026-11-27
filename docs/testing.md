@@ -126,3 +126,50 @@ Run `npm run build` and `npm run availability:check` in backend (dedicated test 
 ## M7.7 — Grouped pagination and editor smoke test
 
 Run backend `npm run build` and `npm run availability:check`, then frontend `npm run build` and `npm test -- --watch=false`. Grouped API assertions check role-scoped contiguous pages, beyond-end results and invalid column counts; synthetic windows check coverage and history capacity for different group counts and roles. Frontend requests assert the desktop grouped-column option and unchanged mobile limit. Reuse M7.5 fixture data: customer desktop with one active and 3 columns should show 6 history records on the mixed page, then 9 per history-only page; admin with one active and 4 columns should show 12 history records on the mixed page. With no active records customer shows 9 history cards per full 3-column page. Check active-only filters, page navigation and cancellation; ensure service editor price and duration align in normal and validation states. Confirm no artificial desktop scroll under the development note. Genuine overflow and mobile badge clearance are allowed. Cleanup fixtures after testing.
+
+## M8 — Real HTTP integration smoke check
+
+This complements the isolated backend tests and Angular HTTP mocks. With the
+normal development database configured, start `npm run dev` in `backend` and
+`npm start` in `frontend` (separate terminals). Run from `frontend` in a third terminal:
+
+```bash
+npm run integration:check
+```
+
+The check targets the local Angular development proxy at `http://localhost:4200`.
+It verifies backend health/readiness, public catalogue, anonymous access denial,
+JSON error handling and `Cache-Control: no-store`. To include both authenticated
+roles, use existing demonstration accounts and read credentials without echo in
+Git Bash (do not use real clinic data):
+
+```bash
+read -rp 'Customer email: ' SMOKE_CUSTOMER_EMAIL
+read -rsp 'Customer password: ' SMOKE_CUSTOMER_PASSWORD; echo
+read -rp 'Admin email: ' SMOKE_ADMIN_EMAIL
+read -rsp 'Admin password: ' SMOKE_ADMIN_PASSWORD; echo
+export SMOKE_CUSTOMER_EMAIL SMOKE_CUSTOMER_PASSWORD SMOKE_ADMIN_EMAIL SMOKE_ADMIN_PASSWORD
+npm run integration:check
+unset SMOKE_CUSTOMER_EMAIL SMOKE_CUSTOMER_PASSWORD SMOKE_ADMIN_EMAIL SMOKE_ADMIN_PASSWORD
+```
+
+Authenticated checks include CSRF bootstrap and token rotation, login/session,
+role rejection, customer ownership in returned lists, mobile/grouped list shape,
+availability and admin calendar/resource contracts, rejected logout without CSRF,
+and successful logout. An empty active catalogue skips customer availability.
+Missing credentials skip the corresponding role explicitly; a partial run is not
+full acceptance. The script never writes appointments or clinic configuration;
+login/logout and CSRF bootstrap do create or destroy session records. If a login
+fails after token bootstrap, its anonymous session expires normally. No credentials
+or response data are logged. It fails on unexpected HTTP status, invalid response
+shape or missing no-store. No new dependencies are required.
+
+The HTTP check does not run Angular UI or replace browser validation. Minimal
+browser acceptance: log in as a demo customer, book one free future slot; in a
+separate admin session find that booking, confirm it, refresh the customer list,
+and cancel the test booking. Verify the status in both views and availability
+of the released slot. Check an administrative resource change (e.g. temporarily
+disable a demo service, refresh/open the booking picker, restore the service).
+Use only disposable demo records and restore changed configuration. Record actual
+outcomes, including any skipped scenario, before closing M8. Broad regression
+and post-deployment smoke tests belong to M9/M10.

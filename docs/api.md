@@ -2016,3 +2016,11 @@ ADMIN only. Required `from` and `to`, inclusive clinic-local YYYY-MM-DD, maximum
 ### Future booking cap
 
 A customer may hold at most two future PENDING/CONFIRMED appointments, regardless of service. Future means `starts_at > now`; ended/in-progress, CANCELLED and COMPLETED appointments do not count. The cap is checked inside the existing READ COMMITTED booking transaction after acquiring the shared scheduling advisory lock, before insertion. A rejected otherwise available reservation returns HTTP 409 `APPOINTMENT_LIMIT_REACHED`. Cancellation releases capacity. Existing appointments over the cap remain intact; no migration or data rewrite is required. POST still recomputes actual slot availability under the lock, and simultaneous writes cannot bypass the cap.
+
+## M8 — Integration cache policy
+
+All `/api` responses, including public catalogue, health/readiness, administrative
+reads and errors, carry `Cache-Control: no-store`. Dynamic service availability
+and session-dependent data must not be served from an intermediary cache.
+This does not disable caching of versioned Angular static assets. Existing API
+paths, response bodies, authentication and authorization are unchanged.
