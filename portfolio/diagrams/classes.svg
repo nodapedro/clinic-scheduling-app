@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="770" viewBox="0 72 1320 770" role="img" aria-label="Diagrama de classes UML">
-<rect x="0" y="0" width="1320" height="770" rx="16" fill="#fffaf8" stroke="none" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="792" viewBox="0 56 1320 792" role="img" aria-label="Diagrama de classes UML">
+<rect x="0" y="56" width="1320" height="792" rx="16" fill="#fffaf8" stroke="none" stroke-width="1.5"/>
 <rect x="24" y="80" width="360" height="348" rx="12" fill="#fffdfc" stroke="#bc8a83" stroke-width="1.5"/>
 <path d="M36 80 H372 Q384 80 384 92 V122 H24 V92 Q24 80 36 80 Z" fill="#f9dcd8"/>
 <line x1="24" y1="122" x2="384" y2="122" stroke="#bc8a83" stroke-width="1"/>

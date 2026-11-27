@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="730" viewBox="0 72 1320 730" role="img" aria-label="Diagrama entidade-relacionamento">
-<rect x="0" y="0" width="1320" height="730" rx="16" fill="#fffaf8" stroke="none" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="777" viewBox="0 56 1320 777" role="img" aria-label="Diagrama entidade-relacionamento">
+<rect x="0" y="56" width="1320" height="777" rx="16" fill="#fffaf8" stroke="none" stroke-width="1.5"/>
 <rect x="24" y="80" width="360" height="338" rx="12" fill="#fffdfc" stroke="#bc8a83" stroke-width="1.5"/>
 <path d="M36 80 H372 Q384 80 384 92 V120 H24 V92 Q24 80 36 80 Z" fill="#f9dcd8"/>
 <text x="204.0" y="106" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#302524">user_accounts</text>
