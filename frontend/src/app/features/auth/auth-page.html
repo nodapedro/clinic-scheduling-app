@@ -1,6 +1,6 @@
 <main class="auth-shell page-container">
   <section class="auth-panel" aria-labelledby="auth-heading">
-    <app-back-link [destination]="registering ? '/login' : '/'" [label]="registering ? 'Voltar ao login' : 'Voltar ao início'" />
+    <app-back-link [destination]="registering ? '/login' : '/'" [queryParams]="registering ? returnParams : null" [label]="registering ? 'Voltar ao login' : 'Voltar ao início'" />
     <p class="identity">Clínica de podologia</p>
     <div class="introduction">
       <h1 id="auth-heading">{{ registering ? 'Criar conta' : 'Entrar' }}</h1>
@@ -29,7 +29,7 @@
           <button appButton type="submit" [loading]="pending()" [disabled]="session.busy()">{{ registering ? 'Cadastrar' : 'Entrar' }}</button>
         </fieldset>
       </form>
-      <p class="switch-page">{{ registering ? 'Já possui uma conta?' : 'Não possui uma conta?' }} <a [routerLink]="registering ? '/login' : '/register'">{{ registering ? 'Entrar' : 'Cadastre-se' }}</a></p>
+      <p class="switch-page">{{ registering ? 'Já possui uma conta?' : 'Não possui uma conta?' }} <a [routerLink]="registering ? '/login' : '/register'" [queryParams]="returnParams">{{ registering ? 'Entrar' : 'Cadastre-se' }}</a></p>
     } @else {
       <p role="status">Sessão ativa. Redirecionando…</p>
     }

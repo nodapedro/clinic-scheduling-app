@@ -63,23 +63,24 @@
     .mobile-menu[open] .mobile-navigation { opacity: 0; transform: translateY(-8px) scale(.75); }
   }
 }
-.account-summary { display: grid; gap: var(--space-3); padding: var(--space-4); min-inline-size: 0; overflow-wrap: anywhere; }
-.account-summary h2 { font-size: var(--font-size-small); font-weight: var(--font-weight-light); font-style: italic; color: var(--color-text-secondary); }
+.menu-links { display: flex; flex-direction: column; gap: var(--space-2); }
+.account-summary { background: var(--color-background); border-radius: var(--radius-md); display: grid; gap: var(--space-3); padding: var(--space-4); min-inline-size: 0; overflow-wrap: anywhere; }
+.account-summary h2 { font-size: var(--font-size-caption); font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
 .account-name { font-size: var(--font-size-h3); font-weight: var(--font-weight-medium); line-height: var(--line-height-h3); }
 .account-detail { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); font-size: var(--font-size-small); color: var(--color-text-secondary); }
 .account-detail svg { margin-block-start: 0.125rem; }
 .main-content { display: block; flex: 1; min-inline-size: 0; }
 // Angular inserts the active component beside its structural outlet.
-.main-content > router-outlet { display: none; }
+.main-content > router-outlet, .main-content[hidden] { display: none; }
 .preview-note { position: fixed; z-index: 9; inset-inline-end: var(--page-gutter); inset-block-end: var(--page-gutter); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--color-text-secondary); border-radius: var(--radius-sm); color: #fff; font-size: var(--font-size-caption); }
 .preview-note a { color: inherit; }
 .layout:has(.preview-note) { padding-block-end: calc(var(--page-gutter) + 3rem); }
 @media (min-width: bp.$breakpoint-desktop) {
-  .header { grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: var(--color-surface); border-radius: var(--radius-lg); padding-inline: var(--space-4); min-block-size: var(--header-height); }
-  .brand { background: transparent; padding: 0; }
+  .header { display: flex; align-items: center; background: var(--color-surface); border-radius: var(--radius-lg); padding-inline: var(--space-4); min-block-size: var(--header-height); }
+  .brand { background: transparent; padding: 0; flex: 1; }
   .menu-toggle { display: none; }
   .account-mode .menu-toggle { display: inline-flex; }
-  .account-mode .desktop-navigation { display: none; }
+  .menu-toggle, .menu-close { inline-size: var(--control-height-compact); min-block-size: var(--control-height-compact); border-radius: var(--radius-md); }
   .desktop-navigation { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); padding-block: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

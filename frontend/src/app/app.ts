@@ -10,7 +10,7 @@ import { SessionStore } from './core/session/session-store';
 })
 export class App {
   constructor() {
-    // Start a non-blocking session lookup on reload; no redirect before route guards.
+    // Start a non-blocking session lookup on reload; guards share the in-flight lookup.
     void inject(SessionStore).restore();
   }
 }

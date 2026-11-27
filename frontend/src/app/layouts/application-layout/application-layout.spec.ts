@@ -3,12 +3,17 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from '../../app';
 import { appConfig } from '../../app.config';
+import type { PublicUser, UserRole } from '../../core/api/api-contracts';
 import { ToastService } from '../../shared/components/toast/toast';
 
-async function renderAt(path: string) {
+async function renderAt(path: string, role?: UserRole) {
   const fixture = TestBed.createComponent(App);
   fixture.detectChanges();
-  TestBed.inject(HttpTestingController).expectOne('/api/auth/me').flush({ error: { code: 'UNAUTHORIZED' } }, { status: 401, statusText: 'Unauthorized' });
+  const request = TestBed.inject(HttpTestingController).expectOne('/api/auth/me');
+  if (role) {
+    const user: PublicUser = { id: 'user-id', fullName: 'Test User', email: 'user@example.com', phone: '43999999999', role };
+    request.flush({ user });
+  } else request.flush({ error: { code: 'UNAUTHORIZED' } }, { status: 401, statusText: 'Unauthorized' });
   await TestBed.inject(Router).navigateByUrl(path);
   await fixture.whenStable();
   fixture.detectChanges();
@@ -181,7 +186,7 @@ describe('ApplicationLayout', () => {
   });
 
   it('gives the snackbar priority over the floating development indicator', async () => {
-    const fixture = await renderAt('/dev/customer');
+    const fixture = await renderAt('/customer', 'CUSTOMER');
     const root = fixture.nativeElement as HTMLElement;
     const preview = root.querySelector<HTMLElement>('.preview-note')!;
     const toast = TestBed.inject(ToastService);
@@ -202,28 +207,28 @@ describe('ApplicationLayout', () => {
     expect(document.activeElement).toBe(root.querySelector('main'));
   });
 
-  it('renders customer preview navigation without administrative links', async () => {
-    const fixture = await renderAt('/dev/customer/booking');
+  it('renders customer workspace navigation without administrative links', async () => {
+    const fixture = await renderAt('/customer/booking', 'CUSTOMER');
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('h1')?.textContent).toBe('Agendar horário');
-    expect(navLinks(root).map((link) => link.getAttribute('href'))).toEqual(['/dev/customer', '/dev/customer/booking']);
+    expect(navLinks(root).map((link) => link.getAttribute('href'))).toEqual(['/customer', '/customer/booking']);
     expect(root.querySelector('.preview-note span')?.textContent).toContain('DEV');
     expect(root.querySelector('main .preview-note')).toBeNull();
-    expect(root.querySelector('#main-navigation a.is-active[aria-current="page"]')?.getAttribute('href')).toBe('/dev/customer/booking');
-    expect(root.querySelector('#mobile-navigation nav a.is-active[aria-current="page"]')?.getAttribute('href')).toBe('/dev/customer/booking');
+    expect(root.querySelector('#main-navigation a.is-active[aria-current="page"]')?.getAttribute('href')).toBe('/customer/booking');
+    expect(root.querySelector('#mobile-navigation nav a.is-active[aria-current="page"]')?.getAttribute('href')).toBe('/customer/booking');
   });
 
-  it('renders administrative preview navigation and the selected destination', async () => {
-    const fixture = await renderAt('/dev/admin/business-hours');
+  it('renders administrative workspace navigation and the selected destination', async () => {
+    const fixture = await renderAt('/admin/business-hours', 'ADMIN');
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('h1')?.textContent).toBe('Expediente');
-    expect(navLinks(root).map((link) => link.getAttribute('href'))).toEqual(['/dev/admin', '/dev/admin/services', '/dev/admin/business-hours', '/dev/admin/blocked-periods']);
-    expect(root.querySelector('#main-navigation a.is-active[aria-current="page"]')?.getAttribute('href')).toBe('/dev/admin/business-hours');
-    expect(root.querySelector('#mobile-navigation nav a.is-active[aria-current="page"]')?.getAttribute('href')).toBe('/dev/admin/business-hours');
+    expect(navLinks(root).map((link) => link.getAttribute('href'))).toEqual(['/admin', '/admin/services', '/admin/business-hours', '/admin/blocked-periods']);
+    expect(root.querySelector('#main-navigation a.is-active[aria-current="page"]')?.getAttribute('href')).toBe('/admin/business-hours');
+    expect(root.querySelector('#mobile-navigation nav a.is-active[aria-current="page"]')?.getAttribute('href')).toBe('/admin/business-hours');
   });
 
-  it('does not expose the future authenticated routes as real pages', async () => {
-    const fixture = await renderAt('/admin');
+  it('does not expose the obsolete development workspace routes', async () => {
+    const fixture = await renderAt('/dev/admin');
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Página não encontrada');
   });
 });

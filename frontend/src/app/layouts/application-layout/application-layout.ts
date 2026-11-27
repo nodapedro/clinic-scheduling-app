@@ -1,10 +1,11 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, isDevMode, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Button } from '../../shared/components/button/button';
 import { IconButton } from '../../shared/components/icon-button/icon-button';
 import { Toast, ToastService } from '../../shared/components/toast/toast';
 import { SessionStore } from '../../core/session/session-store';
+import { matchedWorkspacePath, workspaceHome } from '../../core/guards/access-navigation';
 import { normalizeApiError } from '../../core/api/api-error';
 import { LayoutKind, layoutNavigation } from './layout-navigation';
 import { formatPhone } from '../../shared/utils/format-phone';
@@ -29,9 +30,34 @@ export class ApplicationLayout {
   readonly menuOpen = signal(false);
   readonly session = inject(SessionStore);
   readonly formatPhone = formatPhone;
+  readonly workspacePath = computed(() => {
+    const user = this.session.user();
+    return user ? workspaceHome(user.role) : null;
+  });
+  readonly workspaceVisible = computed(() => this.kind === 'public' ||
+    this.session.user()?.role === (this.kind === 'customer' ? 'CUSTOMER' : 'ADMIN'));
+  readonly showDevIndicator = isDevMode() && this.kind !== 'public';
   readonly toastService = inject(ToastService);
 
   constructor() {
+    // Guards run on navigation; this effect also handles a session lost while
+    // a workspace is already active. Do not expose its content during reconciliation.
+    effect(() => {
+      const state = this.session.state();
+      if (this.kind === 'public' || this.session.busy() || this.workspaceVisible()) return;
+      if (state.status === 'unknown') return;
+      untracked(() => {
+        this.closeMenu(true);
+        const destination = state.status === 'authenticated'
+          ? this.router.parseUrl(workspaceHome(state.user.role))
+          : state.status === 'anonymous' && state.reason === 'signed-out'
+            ? this.router.parseUrl('/')
+            : this.router.createUrlTree(['/login'], { queryParams: {
+                returnUrl: matchedWorkspacePath(this.router.routerState.snapshot) ?? (this.kind === 'customer' ? '/customer' : '/admin'),
+              } });
+        void this.router.navigateByUrl(destination, { replaceUrl: true });
+      });
+    });
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationEnd && this.menuOpen()) this.closeMenu(true);
     });
@@ -48,7 +74,8 @@ export class ApplicationLayout {
     try {
       await this.session.logout();
       this.toastService.show('Você saiu da sua conta.', 'success');
-      await this.router.navigateByUrl('/');
+      // Workspace session-loss effect handles protected routes.
+      if (this.kind === 'public') await this.router.navigateByUrl('/', { replaceUrl: true });
     } catch (cause) {
       this.toastService.show(normalizeApiError(cause).message, 'error');
     }

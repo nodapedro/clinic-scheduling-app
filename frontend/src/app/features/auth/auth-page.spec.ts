@@ -125,7 +125,7 @@ describe('Authentication UI', () => {
     expect(root.querySelector('#auth-password')?.getAttribute('aria-invalid')).toBe('true');
     http.expectNone(CSRF_URL);
   });
-  it('logs in with CSRF, preserves password whitespace and returns to the home page', async () => {
+  it('logs in with CSRF, preserves password whitespace and returns to the customer workspace', async () => {
     await renderAt('/login'); fillLogin(); const submission = submit();
     expect(root.querySelector('button[type="submit"]')?.getAttribute('aria-busy')).toBe('true');
     bootstrap();
@@ -134,7 +134,7 @@ describe('Authentication UI', () => {
     expect(req.request.headers.get(CSRF_HEADER)).toBe(token);
     // Login redirects through a signal effect, so subscribe before releasing the response.
     const navigation = firstValueFrom(router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd && event.urlAfterRedirects === '/'),
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd && event.urlAfterRedirects === '/customer'),
     ));
     req.flush({ user, csrfToken: rotated });
     await submission;
@@ -142,8 +142,45 @@ describe('Authentication UI', () => {
     await navigation;
     await settle();
     expect(session.isAuthenticated()).toBe(true);
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/customer');
     expect(root.querySelector('.menu-toggle')?.getAttribute('aria-label')).toBe('Abrir menu da conta');
+  });
+  it('returns a newly authenticated user to the permitted requested workspace page', async () => {
+    await renderAt('/login?returnUrl=%2Fcustomer%2Fbooking');
+    fillLogin(); const submission = submit(); bootstrap();
+    const navigation = firstValueFrom(router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd && event.urlAfterRedirects === '/customer/booking'),
+    ));
+    http.expectOne('/api/auth/login').flush({ user, csrfToken: rotated });
+    await submission;
+    await settle();
+    await navigation;
+    await settle();
+    expect(router.url).toBe('/customer/booking');
+  });
+  it('returns to booking after a guest is redirected from the protected child route', async () => {
+    await renderAt('/customer/booking');
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/customer/booking');
+    fillLogin(); const submission = submit(); bootstrap();
+    const navigation = firstValueFrom(router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+    ));
+    http.expectOne('/api/auth/login').flush({ user, csrfToken: rotated });
+    await submission;
+    await settle();
+    await navigation;
+    await settle();
+    expect(router.url).toBe('/customer/booking');
+  });
+  it('preserves a permitted return path when registration creates an account', async () => {
+    await renderAt('/register?returnUrl=%2Fcustomer%2Fbooking');
+    fillRegistration(); const submission = submit(); bootstrap();
+    http.expectOne('/api/auth/register').flush({ user }, { status: 201, statusText: 'Created' });
+    await submission;
+    await settle();
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/customer/booking');
+    expect(root.querySelector('h1')?.textContent).toBe('Entrar');
+    expect(session.isAuthenticated()).toBe(false);
   });
   it('displays safe invalid-credential errors without redirecting', async () => {
     await renderAt('/login'); fillLogin(); const submission = submit(); bootstrap();
@@ -188,7 +225,7 @@ describe('Authentication UI', () => {
   });
   it('redirects an already authenticated visitor away from login', async () => {
     await renderAt('/login', 'user');
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/customer');
     expect(root.querySelector('form')).toBeNull();
   });
   it('allows an authenticated user to view account information and sign out', async () => {
@@ -196,12 +233,14 @@ describe('Authentication UI', () => {
     const dialog = root.querySelector<HTMLDialogElement>('#mobile-navigation')!;
     if (typeof dialog.showModal !== 'function') { dialog.showModal = () => dialog.setAttribute('open', ''); dialog.close = () => dialog.removeAttribute('open'); }
     root.querySelector<HTMLButtonElement>('.menu-toggle')!.click(); fixture.detectChanges();
+    expect(dialog.querySelector('nav .account-summary')).toBeNull();
+    expect(dialog.querySelector('.account-summary a, .account-summary button')).toBeNull();
     expect(dialog.querySelector('.account-summary .account-name')?.textContent).toContain(user.fullName);
     expect(dialog.querySelector('.account-summary')?.textContent).toContain(user.email);
     expect(dialog.querySelector('.account-summary')?.textContent).toContain('(43) 9 9999-9999');
     expect(dialog.querySelectorAll('.account-summary svg[aria-hidden="true"]')).toHaveLength(2);
     expect(session.user()?.phone).toBe(user.phone);
-    const logout = Array.from(dialog.querySelectorAll<HTMLButtonElement>('nav button')).find(button => button.textContent?.trim() === 'Sair da conta')!;
+    const logout = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.mobile-navigation button')).find(button => button.textContent?.trim() === 'Sair da conta')!;
     logout.click(); fixture.detectChanges(); bootstrap();
     http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
     await settle();

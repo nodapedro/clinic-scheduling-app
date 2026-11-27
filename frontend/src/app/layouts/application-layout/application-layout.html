@@ -3,24 +3,25 @@
     Pular para o conteúdo
   </a>
 
-  <header class="header" [class.account-mode]="kind === 'public' && session.isAuthenticated()">
+  <header class="header" [class.account-mode]="session.isAuthenticated()">
     <a class="brand" [routerLink]="navigation.brandPath" [fragment]="kind === 'public' ? 'inicio' : undefined"><span>Clínica de podologia</span></a>
-    <button #menuButton appIconButton class="menu-toggle" type="button" [label]="kind === 'public' && session.isAuthenticated() ? 'Abrir menu da conta' : 'Abrir menu'"
+    <nav id="main-navigation" class="navigation desktop-navigation" [attr.aria-label]="navigation.label">
+      @if (kind === 'public') {
+        @if (workspacePath(); as path) { <a class="navigation-link" [routerLink]="path">Minha área</a> }
+        @else { <button appButton size="compact" type="button" (click)="goToLogin()">Entrar</button> }
+      } @else {
+      @for (item of navigation.items; track item.label) {
+        <a class="navigation-link" [routerLink]="item.path" routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" ariaCurrentWhenActive="page">{{ item.label }}</a>
+      }
+      }
+    </nav>
+    <button #menuButton appIconButton class="menu-toggle" type="button" [label]="session.isAuthenticated() ? 'Abrir menu da conta' : 'Abrir menu'"
       [attr.aria-expanded]="menuOpen()" aria-haspopup="dialog" aria-controls="mobile-navigation" (click)="openMenu()">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
         <path d="M4 6h16M4 12h16M4 18h16" />
       </svg>
     </button>
-    <nav id="main-navigation" class="navigation desktop-navigation" [attr.aria-label]="navigation.label">
-      @if (kind === 'public') {
-        @if (!session.isAuthenticated()) { <button appButton size="compact" type="button" (click)="goToLogin()">Entrar</button> }
-      } @else {
-      @for (item of navigation.items; track item.label) {
-        <a class="navigation-link" [routerLink]="item.path" routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">{{ item.label }}</a>
-      }
-      }
-    </nav>
   </header>
 
   <dialog #menuDialog id="mobile-navigation" class="mobile-menu" [attr.aria-label]="navigation.label"
@@ -31,48 +32,55 @@
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
       </button>
-      <nav class="navigation mobile-navigation" [attr.aria-label]="navigation.label">
-        @for (item of navigation.items; track item.label) {
-          @if (item.path === '/login') {
-            @if (!session.isAuthenticated()) { <button appButton type="button" (click)="goToLogin()">Entrar</button> }
-          } @else if (kind === 'public') {
-            <a class="navigation-link" [routerLink]="item.path" [fragment]="item.fragment"
-              (click)="onNavigationClick($event)">{{ item.label }}</a>
+      <div class="mobile-navigation">
+        <nav class="navigation menu-links" [attr.aria-label]="navigation.label">
+          @for (item of navigation.items; track item.label) {
+            @if (item.path === '/login') {
+              @if (!session.isAuthenticated()) { <button appButton type="button" (click)="goToLogin()">Entrar</button> }
+            } @else if (kind === 'public') {
+              <a class="navigation-link" [routerLink]="item.path" [fragment]="item.fragment"
+                (click)="onNavigationClick($event)">{{ item.label }}</a>
+            } @else {
+              <a class="navigation-link" [routerLink]="item.path" routerLinkActive="is-active"
+                [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" ariaCurrentWhenActive="page" (click)="onNavigationClick($event)">{{ item.label }}</a>
+            }
+          }
+          @if (kind === 'public') {
+            @if (workspacePath(); as path) {
+              <a class="navigation-link" [routerLink]="path" (click)="onNavigationClick($event)">Minha área</a>
+            }
           } @else {
-            <a class="navigation-link" [routerLink]="item.path" routerLinkActive="is-active"
-              [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'exact' }" ariaCurrentWhenActive="page" (click)="onNavigationClick($event)">{{ item.label }}</a>
+            <a class="navigation-link" routerLink="/" (click)="onNavigationClick($event)">Página inicial</a>
           }
+        </nav>
+        @if (session.user(); as user) {
+          <section class="account-summary" aria-labelledby="account-heading">
+            <h2 id="account-heading">Minha conta</h2>
+            <p class="account-name">{{ user.fullName }}</p>
+            <p class="account-detail">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              <span>{{ user.email }}</span>
+            </p>
+            <p class="account-detail">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a13 13 0 0 1-7-7l2-2-2-5Z"/></svg>
+              <span>{{ formatPhone(user.phone) }}</span>
+            </p>
+          </section>
+          <button appButton variant="secondary" type="button" [disabled]="session.busy()" (click)="logout()">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/></svg>
+            Sair da conta
+          </button>
         }
-        @if (kind === 'public') {
-          @if (session.user(); as user) {
-            <section class="account-summary" aria-label="Minha conta">
-              <h2>Minha conta</h2>
-              <p class="account-name">{{ user.fullName }}</p>
-              <p class="account-detail">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                <span>{{ user.email }}</span>
-              </p>
-              <p class="account-detail">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a13 13 0 0 1-7-7l2-2-2-5Z"/></svg>
-                <span>{{ formatPhone(user.phone) }}</span>
-              </p>
-            </section>
-            <button appButton variant="secondary" type="button" [disabled]="session.busy()" (click)="logout()">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/></svg>
-              Sair da conta
-            </button>
-          }
-        }
-      </nav>
+      </div>
     </div>
   </dialog>
 
-  <main #mainContent id="main-content" class="main-content" tabindex="-1">
+  <main #mainContent id="main-content" class="main-content" tabindex="-1" [hidden]="!workspaceVisible()">
     <router-outlet />
   </main>
-    @if (kind !== 'public') {
-      <aside class="preview-note" [hidden]="toastService.message() !== null" aria-label="Prévia de desenvolvimento">
-        <span title="Prévia de desenvolvimento. Sem dados reais.">DEV · {{ kind === 'customer' ? 'Cliente' : 'Admin' }}</span>
+    @if (showDevIndicator) {
+      <aside class="preview-note" [hidden]="toastService.message() !== null" aria-label="Ferramentas de desenvolvimento">
+        <span title="Ferramentas disponíveis somente em desenvolvimento.">DEV · {{ kind === 'customer' ? 'Cliente' : 'Admin' }}</span>
         <a routerLink="/dev/components">Componentes</a>
       </aside>
     }

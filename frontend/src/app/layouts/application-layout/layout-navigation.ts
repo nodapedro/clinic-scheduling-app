@@ -12,7 +12,7 @@ export interface LayoutNavigation {
   readonly items: readonly NavigationItem[];
 }
 
-// Workspace routes are development previews until authentication and guards are ready.
+// Operational destinations are guarded; navigation is selected by the shell kind.
 export const layoutNavigation: Record<LayoutKind, LayoutNavigation> = {
   public: {
     brandPath: '/',
@@ -25,21 +25,21 @@ export const layoutNavigation: Record<LayoutKind, LayoutNavigation> = {
     ],
   },
   customer: {
-    brandPath: '/dev/customer',
+    brandPath: '/customer',
     label: 'Navegação do cliente',
     items: [
-      { label: 'Meus agendamentos', path: '/dev/customer' },
-      { label: 'Agendar horário', path: '/dev/customer/booking' },
+      { label: 'Meus agendamentos', path: '/customer' },
+      { label: 'Agendar horário', path: '/customer/booking' },
     ],
   },
   admin: {
-    brandPath: '/dev/admin',
+    brandPath: '/admin',
     label: 'Navegação administrativa',
     items: [
-      { label: 'Agenda', path: '/dev/admin' },
-      { label: 'Serviços', path: '/dev/admin/services' },
-      { label: 'Expediente', path: '/dev/admin/business-hours' },
-      { label: 'Períodos bloqueados', path: '/dev/admin/blocked-periods' },
+      { label: 'Agenda', path: '/admin' },
+      { label: 'Serviços', path: '/admin/services' },
+      { label: 'Expediente', path: '/admin/business-hours' },
+      { label: 'Períodos bloqueados', path: '/admin/blocked-periods' },
     ],
   },
 };

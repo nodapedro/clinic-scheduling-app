@@ -1,5 +1,9 @@
 import { isDevMode } from '@angular/core';
 import { Route, Routes } from '@angular/router';
+import { guestGuard, workspaceGuard } from './core/guards/access.guards';
+
+const customerGuard = workspaceGuard('CUSTOMER');
+const adminGuard = workspaceGuard('ADMIN');
 
 const loadLayout = () => import('./layouts/application-layout/application-layout').then((m) => m.ApplicationLayout);
 
@@ -21,18 +25,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/component-playground/component-playground').then((m) => m.ComponentPlayground),
   },
   {
-    path: 'dev/customer',
-    canMatch: [() => isDevMode()],
+    path: 'customer',
+    canActivate: [customerGuard],
+    canActivateChild: [customerGuard],
     data: { layout: 'customer' },
     loadComponent: loadLayout,
     children: [
-      placeholder('', 'Meus agendamentos', 'A listagem será integrada à API após a implementação da autenticação.'),
+      placeholder('', 'Meus agendamentos', 'A listagem de atendimentos será implementada na etapa de agendamento.'),
       placeholder('booking', 'Agendar horário', 'A seleção de serviço, data e horário será implementada na etapa de agendamento.'),
     ],
   },
   {
-    path: 'dev/admin',
-    canMatch: [() => isDevMode()],
+    path: 'admin',
+    canActivate: [adminGuard],
+    canActivateChild: [adminGuard],
     data: { layout: 'admin' },
     loadComponent: loadLayout,
     children: [
@@ -44,12 +50,14 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    canActivate: [guestGuard],
     title: 'Entrar | Clinic Scheduling App',
     data: { mode: 'login' },
     loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage),
   },
   {
     path: 'register',
+    canActivate: [guestGuard],
     title: 'Criar conta | Clinic Scheduling App',
     data: { mode: 'register' },
     loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage),

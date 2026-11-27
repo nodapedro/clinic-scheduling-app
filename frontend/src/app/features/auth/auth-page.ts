@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { normalizeApiError, validationMessage } from '../../core/api/api-error';
+import { authenticatedDestination, safeReturnPath } from '../../core/guards/access-navigation';
 import { SessionStore } from '../../core/session/session-store';
 import { BackLink } from '../../shared/components/back-link/back-link';
 import { Button } from '../../shared/components/button/button';
@@ -40,7 +41,12 @@ export class AuthPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(ToastService);
   readonly session = inject(SessionStore);
-  readonly registering = inject(ActivatedRoute).snapshot.data['mode'] === 'register';
+  private readonly route = inject(ActivatedRoute);
+  readonly registering = this.route.snapshot.data['mode'] === 'register';
+  get returnParams(): { returnUrl: string } | null {
+    const target = safeReturnPath(this.route.snapshot.queryParamMap.get('returnUrl'));
+    return target ? { returnUrl: target } : null;
+  }
   readonly fields = this.registering ? registerFields : [emailField, loginPassword];
   readonly error = signal('');
   private readonly serverErrors = signal<Partial<Record<FieldName, string>>>({});
@@ -59,10 +65,13 @@ export class AuthPage {
   }, { validators: control => this.registering && control.get('password')?.value !== control.get('confirmPassword')?.value ? { mismatch: true } : null });
 
   constructor() {
-    // The real role-specific destinations and guards are introduced in M5.7.
+    // Login and successful session recovery share the same role-safe destination.
     effect(() => {
-      if (this.session.isAuthenticated() && !this.session.busy()) {
-        untracked(() => { void this.router.navigateByUrl('/', { replaceUrl: true }); });
+      const user = this.session.user();
+      if (user && !this.session.busy()) {
+        untracked(() => {
+          void this.router.navigateByUrl(authenticatedDestination(user.role, this.returnParams?.returnUrl), { replaceUrl: true });
+        });
       }
     });
   }
@@ -108,7 +117,7 @@ export class AuthPage {
         await this.session.register({ fullName: fullName.trim(), email: email.trim().toLowerCase(), phone: phone.trim(), password });
         if (this.destroyRef.destroyed) return;
         this.toast.show('Conta criada com sucesso. Entre para continuar.', 'success');
-        await this.router.navigateByUrl('/login', { replaceUrl: true });
+        await this.router.navigate(['/login'], { queryParams: this.returnParams, replaceUrl: true });
       } else {
         await this.session.login({ email: email.trim().toLowerCase(), password });
         // The authentication effect handles navigation, including restored sessions.
