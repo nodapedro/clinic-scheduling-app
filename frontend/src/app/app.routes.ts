@@ -1,21 +1,11 @@
 import { isDevMode } from '@angular/core';
-import { Route, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { guestGuard, workspaceGuard } from './core/guards/access.guards';
 
 const customerGuard = workspaceGuard('CUSTOMER');
 const adminGuard = workspaceGuard('ADMIN');
 
 const loadLayout = () => import('./layouts/application-layout/application-layout').then((m) => m.ApplicationLayout);
-
-function placeholder(path: string, heading: string, description: string): Route {
-  return {
-    path,
-    pathMatch: 'full',
-    title: `${heading} | Rosangela Noda | Podologia`,
-    data: { heading, description },
-    loadComponent: () => import('./features/navigation-placeholder/navigation-placeholder').then((m) => m.NavigationPlaceholder),
-  };
-}
 
 export const routes: Routes = [
   {
@@ -42,10 +32,10 @@ export const routes: Routes = [
     data: { layout: 'admin' },
     loadComponent: loadLayout,
     children: [
-      placeholder('', 'Agenda', 'A agenda administrativa será integrada à API na etapa de administração.'),
-      placeholder('services', 'Serviços', 'O gerenciamento de serviços será implementado na área administrativa.'),
-      placeholder('business-hours', 'Expediente', 'O gerenciamento dos horários de atendimento será implementado na área administrativa.'),
-      placeholder('blocked-periods', 'Períodos bloqueados', 'O gerenciamento de períodos indisponíveis será implementado na área administrativa.'),
+      { path: '', pathMatch: 'full', title: 'Agenda | Rosangela Noda | Podologia', loadComponent: () => import('./features/admin/agenda-page').then(m => m.AgendaPage) },
+      { path: 'services', pathMatch: 'full', title: 'Serviços | Rosangela Noda | Podologia', data: { resource: 'services' }, loadComponent: () => import('./features/admin/resources-page').then(m => m.ResourcesPage) },
+      { path: 'business-hours', pathMatch: 'full', title: 'Expediente | Rosangela Noda | Podologia', data: { resource: 'hours' }, loadComponent: () => import('./features/admin/resources-page').then(m => m.ResourcesPage) },
+      { path: 'blocked-periods', pathMatch: 'full', title: 'Períodos bloqueados | Rosangela Noda | Podologia', data: { resource: 'blocks' }, loadComponent: () => import('./features/admin/resources-page').then(m => m.ResourcesPage) },
     ],
   },
   {

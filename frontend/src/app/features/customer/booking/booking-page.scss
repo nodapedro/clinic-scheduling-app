@@ -12,3 +12,8 @@
 .error { color: var(--color-danger); }
 .text-link { color: var(--color-text); font-weight: var(--font-weight-medium); }
 app-status-badge { align-self: start; }
+
+.schedule-grid{display:grid;gap:var(--layout-gap);align-items:start}.slot-panel{background:var(--color-background);border-radius:var(--radius-md);padding:var(--space-4);--stack-gap:var(--space-2)}.slot-panel h2{font-size:var(--font-size-h3);font-style:italic;font-weight:400}.slots button[data-variant=secondary]{background:transparent;box-shadow:inset 0 0 0 1px var(--color-border)}.slots button{font-style:italic;font-weight:400;white-space:nowrap}.summary .summary-line{justify-content:flex-start;align-items:center;flex-wrap:nowrap}.summary-line dt{flex:none;display:flex}.summary-line dd{font-variant-numeric:tabular-nums}.summary-name dd{font-size:var(--font-size-h3)}.summary app-status-badge{justify-self:end}.success-title{display:flex;gap:8px;align-items:center}.success-title app-ui-icon{color:var(--color-status-confirmed);--icon-size:2rem}
+@media(min-width:64rem){.booking{max-inline-size:64rem}.schedule-grid{grid-template-columns:minmax(18rem,1fr) minmax(0,1fr)}}
+
+.summary .summary-status{justify-content:flex-end}.summary-status dd{margin:0}a.ui-button{text-decoration:none}

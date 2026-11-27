@@ -568,3 +568,35 @@ Use the approved surface palette, ActionCard, Button, FormField, StatusBadge, Ba
 ## Brand identity — Rosangela Noda
 
 Use the user-approved serif wordmark and standalone organic footprint symbol without initials. All three brand variants are local transparent PNG assets under `frontend/public/brand/`; the supplied images were cropped and resized for web delivery without changing the design. The shared header uses the horizontal lockup at up to 10rem wide (36px height cap), with 24px inline inset, constrained by the existing brand tile and retaining its navigation destination. Login and registration center a signature at up to 14rem wide below the return control: the dedicated horizontal lockup including the integrated “PODOLOGIA” descriptor without side rules, extracted from the final approved brand sheet. Do not recreate the descriptor in HTML or add glow effects. All variants preserve the source aspect ratio and provide the accessible name “Rosangela Noda — Podologia”. The standalone symbol is the favicon, including the legacy ICO fallback. The institutional eyebrow uses Rosangela Noda · Podologia. Preserve Inter for all UI typography; the serif lettering is part of the brand image only. No changes to header height, layout gap, palette, controls, routes or authentication behavior are required. The image assets are raster, not editable vectors.
+
+
+## M7 — Administrative composition
+
+Reuse the approved shared header, brand, palette, Inter typography, Button, FormField, StatusBadge, EmptyState, LoadingIndicator, 24px panel padding and responsive Bento gaps. Agenda uses a filter panel above an adaptive grid of appointment cards. The status group follows the approved customer filter: compact anchored disclosure below 64rem, wrapping buttons on desktop, with keyboard and outside-click dismissal. Date and time controls use native pickers for the MVP. Appointment status actions are labelled buttons with inline explicit confirmation, never silent icon-only mutations. Customer names and contacts remain readable on small screens.
+
+Resource management pages share one responsive composition: list cards on the background surface inside the main surface, inline create/edit panel above the list on mobile and in a second column on desktop. The editor is content-sized, receives focus when opened, and uses existing field controls; it is not a modal. Active/inactive state is shown as text, with a labelled checkbox in edit mode. Weekday buttons avoid native select menus. No new palette, fonts, header changes, decorative chart or fabricated content. Native date/time pickers and resource-editor composition are pragmatic MVP choices; defer bespoke calendars and additional visual refinements until after deployment.
+
+## Scheduling and management refinements
+
+- The booking calendar follows the approved Figma reference: month navigation, seven weekday columns, selected date in the primary surface, and a separate time-slot panel on desktop. On compact screens, previous/next day controls and a calendar disclosure reduce vertical density. Slots are always real API results; they remain explicit, individually selectable buttons. The admin calendar uses the same component in compact mode.
+- ChoicePicker replaces the native procedure select, with a contextual disclosure, keyboard-operable buttons, Escape and outside-click dismissal. TimePicker provides manual HH:mm entry and five-minute adjustments for management forms. Duration uses five-minute increment controls; manual values within the existing API range remain accepted for compatibility. No change to the availability interval.
+- Icons use consistent 24px outline geometry; standard interactive controls target at least 44px height and icon buttons 44px width. Seven-column calendars may use narrower day targets on compact screens, retaining visible focus and a manual date entry alternative.
+- Institutional procedures use a shared two-column definition list, italic names and a single left-aligned currency column (R$ starts on the same line). No nested cards or repeated price/duration descriptions.
+- Admin forms use a native modal dialog with blurred backdrop, scrollable content, explicit dismissal and focus return. List content stays in place. Empty states use a decorative icon and concise text; activity uses the semantic green/neutral StatusBadge. Appointment cards separate date and time and keep status within the same card.
+- References: Apple Human Interface Guidelines (https://developer.apple.com/design/human-interface-guidelines/pickers), Material date pickers (https://m3.material.io/components/date-pickers/), WCAG 2.2 target size (https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum). These guide interaction and sizing, not the clinic's visual palette.
+
+## M7.2 — Operational refinements
+
+- Admin create/edit forms use native modal dialogs with blur. On mobile/tablet (below 64rem), anchor at the top page gutter, respect safe areas, cap height to the dynamic viewport, and scroll within the dialog. Focus the title when opening to avoid invoking the virtual keyboard. On desktop, center the panel when space permits. Short confirmation dialogs stay centered; navigation menus remain anchored to their trigger. Test with real mobile keyboards before claiming keyboard compatibility.
+- Display field-specific validation beside the invalid control and focus the first invalid field. Reserve a general message for cross-field/server failures that cannot be attributed to a control.
+- Blocked periods default to a single date with start/end times; full-day and multi-day modes reveal only applicable controls. Keep existing appointments visible.
+- Admin agenda uses a desktop calendar column and a results column; mobile keeps date navigation, Today, All dates, and compact status filtering. Mark dates with recorded appointments using a dot and accessible text. M7.3 disables only definitively closed or fully blocked dates with no recorded appointments.
+- Public procedures occupy one Bento column on desktop; align the currency prefix in a common price column.
+
+References: Apple HIG Modality and Sheets; W3C APG Dialog (Modal) Pattern.
+
+### M7.3 — Calendar date states
+
+- Closed days use muted disabled text; fully blocked dates use the existing neutral disabled-background token. Dates containing appointments retain the dot and remain selectable even when closed or blocked. Accessible labels describe schedule state and appointment presence. Days are not disabled on the basis of incomplete data.
+- Customer Sundays are disabled as a clinic-specific UI policy; the same restriction applies to manual entry and day arrows. Other dates remain governed by the existing selected-date availability request. The UI does not imply that all other days have available slots.
+- Retain the approved calendar composition, touch targets, month arrows, Today/All dates actions and responsive layouts. No palette or typography changes.

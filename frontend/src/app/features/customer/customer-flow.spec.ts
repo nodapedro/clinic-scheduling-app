@@ -8,12 +8,14 @@ import { CSRF_HEADER, CSRF_URL } from '../../core/api/csrf-token.service';
 import { addCalendarDays, clinicDateKey, formatClinicTime, formatPrice } from '../../shared/utils/clinic-format';
 import { Home } from '../home/home';
 import { BookingPage } from './booking/booking-page';
+import { customerBookingDateRule } from './booking/booking-date-policy';
+import { findSelectableDate, weekdayOf } from '../../shared/utils/calendar-date';
 import { AppointmentsPage } from './appointments/appointments-page';
 
 const service: Service = { id: 'service-1', name: 'Tratamento podológico', description: 'Atendimento', price: '120.00', durationMinutes: 60, isActive: true, createdAt: '', updatedAt: '' };
 const other: Service = { ...service, id: 'service-2', name: 'Outro procedimento' };
 const token = 'a'.repeat(64);
-const date = addCalendarDays(clinicDateKey(), 1);
+const date = findSelectableDate(addCalendarDays(clinicDateKey(), 1), 1, day => !customerBookingDateRule(day)?.disabled)!;
 const slot: TimeSlot = { startsAt: `${date}T13:00:00.000Z`, endsAt: `${date}T14:00:00.000Z` };
 const appointment: AppointmentDetails = { ...slot, id: 'appointment-1', serviceId: service.id, customerId: 'customer-1', status: 'PENDING', priceSnapshot: '120.00', durationSnapshot: 60, serviceName: service.name, customerName: 'Example', customerPhone: '43999999999', createdAt: '', updatedAt: '' };
 const pageResponse = (items: AppointmentDetails[], page = 1, totalPages = 1) => ({ appointments: items, pagination: { page, limit: 20, total: totalPages === 2 ? 21 : items.length, totalPages } });
@@ -81,11 +83,21 @@ describe('Customer booking and catalogue', () => {
     expect(previous.cancelled).toBe(true);
     expectAvailability(http, other.id, date).flush(availability(other.id, date));
     component.chooseSlot(slotFrom(component));
-    const nextDate = addCalendarDays(date, 1);
+    const nextDate = findSelectableDate(addCalendarDays(date, 1), 1, day => !customerBookingDateRule(day)?.disabled)!;
     component.chooseDate(nextDate);
     expect(component.selected()).toBeNull();
     expectAvailability(http, other.id, nextDate).flush(availability(other.id, nextDate, []));
     expect(component.slots()).toEqual([]);
+  });
+  it('does not request availability for Sunday or change the current booking date', () => {
+    const component = booking().componentInstance;
+    component.chooseDate(date);
+    component.chooseService(service.id);
+    expectAvailability(http, service.id, date).flush(availability(service.id, date));
+    const sunday = findSelectableDate(date, 1, day => weekdayOf(day) === 0)!;
+    component.chooseDate(sunday);
+    expect(component.date()).toBe(date);
+    http.expectNone(req => req.url === '/api/availability');
   });
   it('requires review and sends only the selected service and unchanged UTC instant with CSRF', () => {
     const fixture = booking(); const component = fixture.componentInstance;

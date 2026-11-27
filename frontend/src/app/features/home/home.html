@@ -10,6 +10,6 @@
     @if (loading()) { <app-loading-indicator label="Carregando procedimentos…" /> }
     @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton variant="secondary" type="button" (click)="load()">Tentar novamente</button> }
     @else if (!services().length) { <p>Nenhum procedimento disponível no momento.</p> }
-    @else { <div class="service-grid">@for (item of services(); track item.id) { <article class="service stack"><h3>{{ item.name }}</h3>@if (item.description) { <p>{{ item.description }}</p> }<p>{{ item.durationMinutes }} min · <strong>{{ formatPrice(item.price) }}</strong></p></article> }</div> }
+    @else { <dl class="procedure-list">@for (item of services(); track item.id) { <dt>{{ item.name }}</dt><dd>{{ formatPrice(item.price) }}</dd> }</dl> }
   </section>
 </div>

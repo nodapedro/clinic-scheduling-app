@@ -4,3 +4,7 @@
 @each $status in pending, confirmed, completed, cancelled {
   :host([data-status="#{string.to-upper-case($status)}"]) { color: var(--color-status-#{$status}); background: var(--color-status-#{$status}-background); }
 }
+
+:host{white-space:nowrap;flex:none}
+:host([data-status="ACTIVE"]){color:var(--color-status-confirmed);background:var(--color-status-confirmed-background)}
+:host([data-status="INACTIVE"]){color:var(--color-text-muted);background:var(--color-disabled-background)}

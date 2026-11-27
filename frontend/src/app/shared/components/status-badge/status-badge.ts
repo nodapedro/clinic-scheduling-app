@@ -1,7 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
-const LABELS: Record<AppointmentStatus, string> = {
-  PENDING: 'Pendente', CONFIRMED: 'Confirmado', COMPLETED: 'Concluído', CANCELLED: 'Cancelado',
+type DisplayStatus = AppointmentStatus | 'ACTIVE' | 'INACTIVE';
+const LABELS: Record<DisplayStatus, string> = {
+  PENDING: 'Pendente', CONFIRMED: 'Confirmado', COMPLETED: 'Concluído', CANCELLED: 'Cancelado', ACTIVE: 'Ativo', INACTIVE: 'Inativo',
 };
 @Component({
   selector: 'app-status-badge',
@@ -10,6 +11,6 @@ const LABELS: Record<AppointmentStatus, string> = {
   host: { '[attr.data-status]': 'status()' },
 })
 export class StatusBadge {
-  readonly status = input.required<AppointmentStatus>();
+  readonly status = input.required<DisplayStatus>();
   readonly label = computed(() => LABELS[this.status()]);
 }

@@ -1,0 +1,79 @@
+// Shared local card and action styles for the two administrative pages.
+:host {
+  display: grid;
+  gap: var(--layout-gap);
+  min-inline-size: 0;
+}
+
+.heading, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.actions {
+  justify-content: flex-start;
+}
+
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--layout-gap);
+}
+
+.resource {
+  background: var(--color-background);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+  --stack-gap: var(--space-2);
+}
+
+.resource .actions {
+  margin-block-start: var(--space-2);
+}
+
+.resource .actions button[data-variant="secondary"] {
+  background: var(--color-surface);
+}
+
+.resource .actions button[data-variant="secondary"]:not(:disabled):hover {
+  background: var(--color-primary);
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+.compact-stack {
+  --stack-gap: var(--space-2);
+}
+
+.resource .heading {
+  align-items: flex-start;
+}
+
+.resource h3 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.resource .actions {
+  margin-top: auto;
+}
+
+.meta-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
+
+.meta-line app-ui-icon {
+  --icon-size: 1.25rem;
+}

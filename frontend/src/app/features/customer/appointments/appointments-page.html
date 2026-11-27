@@ -16,14 +16,12 @@
     </div>
     @if (loading()) { <app-loading-indicator label="Carregando agendamentos…" /> }
     @else if (error()) { <p class="error" role="alert">{{ error() }}</p><button appButton type="button" variant="secondary" (click)="load()">Tentar novamente</button> }
-    @else if (!appointments().length) { <app-empty-state title="Nenhum agendamento encontrado" description="Você pode agendar um novo atendimento ou alterar o filtro." /> }
+    @else if (!appointments().length) { <app-empty-state title="Nenhum agendamento encontrado" description="Agende um atendimento ou altere o filtro." /> }
     @else {
       <div class="appointment-grid">
         @for (appointment of appointments(); track appointment.id) {
           <article class="appointment stack">
-            <div class="appointment-meta"><span class="text-muted">{{ formatDate(appointment.startsAt) }} · {{ formatTime(appointment.startsAt) }}</span><app-status-badge [status]="appointment.status" /></div>
-            <h2>{{ appointment.serviceName }}</h2>
-            <p>{{ appointment.durationSnapshot }} min · {{ formatPrice(appointment.priceSnapshot) }}</p>
+            <div class="appointment-meta"><h2>{{ appointment.serviceName }}</h2><app-status-badge [status]="appointment.status" /></div><p class="meta-line"><app-ui-icon name="calendar" />{{ formatDate(appointment.startsAt) }}</p><p class="meta-line"><app-ui-icon name="clock" />{{ formatTime(appointment.startsAt) }} – {{ formatTime(appointment.endsAt) }}</p><p class="resource-value"><span>{{ appointment.durationSnapshot }} min</span><strong>{{ formatPrice(appointment.priceSnapshot) }}</strong></p>
             @if (cancellation() === appointment.id) {
               <p>Deseja cancelar este atendimento? O horário será liberado.</p>
               @if (cancelError()) { <p class="error" role="alert">{{ cancelError() }}</p> }

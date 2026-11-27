@@ -1,3 +1,9 @@
+import { customerBookingDateRule } from './booking-date-policy';
+import { findSelectableDate, validDateKey } from '../../../shared/utils/calendar-date';
+import { CalendarPicker } from '../../../shared/components/calendar-picker/calendar-picker';
+import { ChoicePicker } from '../../../shared/components/choice-picker/choice-picker';
+import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
+import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -8,14 +14,13 @@ import type { Appointment, Service, TimeSlot } from '../../../core/api/api-contr
 import { normalizeApiError } from '../../../core/api/api-error';
 import { BackLink } from '../../../shared/components/back-link/back-link';
 import { Button } from '../../../shared/components/button/button';
-import { FormField, FieldControl } from '../../../shared/components/form-field/form-field';
 import { LoadingIndicator } from '../../../shared/components/loading-indicator/loading-indicator';
 import { StatusBadge } from '../../../shared/components/status-badge/status-badge';
 import { addCalendarDays, clinicDateKey, formatClinicDate, formatClinicTime, formatPrice } from '../../../shared/utils/clinic-format';
 
 @Component({
   selector: 'app-booking-page',
-  imports: [RouterLink, BackLink, Button, FormField, FieldControl, LoadingIndicator, StatusBadge],
+  imports: [CalendarPicker, ChoicePicker, UiIcon, EmptyState, RouterLink, BackLink, Button, LoadingIndicator, StatusBadge],
   templateUrl: './booking-page.html', styleUrl: './booking-page.scss',
 })
 export class BookingPage {
@@ -26,11 +31,13 @@ export class BookingPage {
   readonly services = signal<Service[]>([]);
   readonly servicesLoading = signal(false);
   readonly servicesError = signal('');
+  readonly serviceOptions = computed(() => this.services().map(s => ({value:s.id,label:s.name})));
   readonly serviceId = signal('');
   readonly service = computed(() => this.services().find(s => s.id === this.serviceId()));
   readonly today = clinicDateKey();
   readonly lastDate = addCalendarDays(this.today, 60);
-  readonly date = signal(this.today);
+  readonly dateRule = customerBookingDateRule;
+  readonly date = signal(findSelectableDate(this.today, 1, day => !this.dateRule(day)?.disabled, this.today, this.lastDate) ?? this.today);
   readonly slots = signal<TimeSlot[]>([]);
   readonly slotsLoading = signal(false);
   readonly slotsError = signal('');
@@ -64,6 +71,7 @@ export class BookingPage {
 
   chooseDate(date: string): void {
     if (this.submitting() || this.reviewing() || this.uncertain()) return;
+    if (!validDateKey(date) || date < clinicDateKey() || date > this.lastDate || this.dateRule(date)?.disabled) return;
     this.date.set(date);
     this.loadSlots();
   }
@@ -77,7 +85,7 @@ export class BookingPage {
     this.slotsLoading.set(false);
     if (!this.service()) return;
     const date = this.date();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < clinicDateKey() || date > this.lastDate) {
+    if (!validDateKey(date) || date < clinicDateKey() || date > this.lastDate || this.dateRule(date)?.disabled) {
       this.slotsError.set('Escolha uma data dentro do período disponível para agendamento.');
       return;
     }
@@ -107,6 +115,9 @@ export class BookingPage {
     const slot = this.selected();
     const service = this.service();
     if (!slot || !service || !this.reviewing() || this.submitting() || this.uncertain() || this.created()) return;
+    if (this.dateRule(clinicDateKey(new Date(slot.startsAt)))?.disabled) {
+      this.reviewing.set(false); this.submitError.set('Não há atendimento aos domingos. Escolha outra data.'); this.loadSlots(); return;
+    }
     this.submitting.set(true);
     this.submitError.set('');
     this.scheduling.createAppointment({ serviceId: service.id, startsAt: slot.startsAt }).pipe(takeUntilDestroyed(this.destroy)).subscribe({

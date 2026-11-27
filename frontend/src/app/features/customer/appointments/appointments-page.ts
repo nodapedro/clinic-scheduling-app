@@ -1,3 +1,4 @@
+import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ import { formatClinicDate, formatClinicTime, formatPrice } from '../../../shared
 
 @Component({
   selector: 'app-appointments-page',
-  imports: [RouterLink, ActionCard, Button, LoadingIndicator, EmptyState, StatusBadge],
+  imports: [UiIcon, RouterLink, ActionCard, Button, LoadingIndicator, EmptyState, StatusBadge],
   templateUrl: './appointments-page.html', styleUrl: './appointments-page.scss',
   host: {
     '(document:click)': 'onFilterOutsideClick($event)',

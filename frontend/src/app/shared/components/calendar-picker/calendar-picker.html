@@ -1,0 +1,20 @@
+<div class="calendar" [class.inline-desktop]="inlineDesktop()" (keydown.escape)="onEscape($event)">
+  <div class="date-controls">
+    <button appIconButton type="button" label="Dia anterior" [disabled]="!previous()" (click)="shift(-1)"><app-ui-icon name="left" /></button>
+    <button #dateTrigger appButton variant="secondary" type="button" class="date-trigger" [attr.aria-expanded]="open()" [attr.aria-invalid]="error() ? true : null" [attr.aria-describedby]="error() ? errorId : null" [attr.aria-label]="label() + ': ' + display()" [disabled]="disabled()" (click)="toggle()"><app-ui-icon name="calendar" /><span>{{ display() }}</span></button>
+    <button appIconButton type="button" label="Próximo dia" [disabled]="!next()" (click)="shift(1)"><app-ui-icon name="right" /></button>
+  </div>
+  <div class="month" [class.is-open]="open()">
+    <div class="month-heading"><button appIconButton type="button" label="Mês anterior" [disabled]="!canMove(-1)" (click)="moveMonth(-1)"><app-ui-icon name="left" /></button><strong aria-live="polite">{{ monthLabel() }}</strong><button appIconButton type="button" label="Próximo mês" [disabled]="!canMove(1)" (click)="moveMonth(1)"><app-ui-icon name="right" /></button></div>
+    <div class="days" role="group" [attr.aria-label]="label() + ' – ' + monthLabel()">
+      @for (weekday of ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']; track $index) { <span class="weekday">{{ weekday }}</span> }
+      @for (day of days(); track $index) {
+        @if (day) { <button type="button" [disabled]="!allowed(day)" [class.today]="day === today" [class.date-closed]="dateRule()(day)?.kind === 'closed'" [class.date-blocked]="dateRule()(day)?.kind === 'blocked'" [class.has-appointments]="markedDates().has(day)" [attr.aria-current]="day === today ? 'date' : null" [attr.aria-pressed]="day === value()" [attr.aria-label]="dayLabel(day)" (click)="choose(day)">{{ day.slice(8) }}@if(markedDates().has(day)){<span class="date-dot" aria-hidden="true"></span>}</button> } @else { <span></span> }
+      }
+    </div>
+    <label class="manual">Data (DD/MM/AAAA)<input #manualDate type="text" inputmode="text" [value]="value() ? display() : ''" placeholder="dd/mm/aaaa" [disabled]="disabled()" [attr.aria-invalid]="manualError() ? 'true' : null" (change)="manual(manualDate.value)" /></label>
+    @if(manualError()){<p class="manual-error" role="alert">{{ manualError() }}</p>}
+  </div>
+</div>
+
+@if(error()){<p class="manual-error" [id]="errorId" role="alert">{{error()}}</p>}

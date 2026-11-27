@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { normalizeApiError, validationMessage } from '../../core/api/api-error';
@@ -38,6 +38,7 @@ function phoneValidator(control: AbstractControl): ValidationErrors | null {
 })
 export class AuthPage {
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(ToastService);
   readonly session = inject(SessionStore);
@@ -81,7 +82,7 @@ export class AuthPage {
     if (server) return server;
     const control = this.form.controls[name];
     if (!control.touched) return '';
-    if (control.hasError('required')) return 'Preencha este campo.';
+    if (control.hasError('required')) return ({fullName:'Informe seu nome.',email:'Informe seu e-mail.',phone:'Informe seu telefone.',password:'Informe sua senha.',confirmPassword:'Confirme sua senha.'})[name];
     if (control.hasError('email')) return 'Informe um e-mail válido.';
     if (control.hasError('nameLength')) return 'Informe um nome de 2 a 120 caracteres.';
     if (control.hasError('phone')) return 'Informe um telefone com 10 a 15 dígitos.';
@@ -105,12 +106,17 @@ export class AuthPage {
     await this.session.restore();
   }
 
+  private focusInvalid(): void {
+    const field = this.fields.find(item => !!this.fieldError(item.name));
+    if (field) this.host.nativeElement.querySelector<HTMLElement>(`#auth-${field.name}`)?.focus();
+  }
+
   async submit(): Promise<void> {
     if (this.session.busy() || this.session.state().status !== 'anonymous') return;
     this.form.markAllAsTouched();
     this.error.set('');
     this.serverErrors.set({});
-    if (this.form.invalid) return;
+    if (this.form.invalid) { this.focusInvalid(); return; }
     const { fullName, email, phone, password } = this.form.getRawValue();
     try {
       if (this.registering) {
@@ -132,7 +138,8 @@ export class AuthPage {
       }
       if (this.registering && error.code === 'EMAIL_ALREADY_EXISTS') errors.email = error.message;
       this.serverErrors.set(errors);
-      this.error.set(error.message);
+      this.focusInvalid();
+      if (!Object.keys(errors).length || error.details.some(detail => !this.fields.some(field => field.name === detail.field))) this.error.set(error.message);
     }
   }
 }

@@ -1,3 +1,5 @@
 :host { display: grid; justify-items: center; text-align: center; gap: var(--space-3); padding: var(--space-6); }
 p { color: var(--color-text-muted); }
 .icon:empty { display: none; }
+
+.icon{color:var(--color-control-border)}.icon svg{width:48px;height:48px} :host{padding-inline:0;gap:var(--space-2)}
